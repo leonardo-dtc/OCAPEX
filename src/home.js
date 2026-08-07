@@ -38,5 +38,32 @@ function initWhoWeAreSlideshow() {
   show(index);
 }
 
+function initFlyerPopup() {
+  const modal = document.getElementById('flyerModal');
+  if (!modal) return;
+
+  const STORAGE_KEY = 'ocapex-flyer-seen';
+  const CLOSE_DURATION = 220;
+  if (sessionStorage.getItem(STORAGE_KEY)) return;
+
+  const close = () => {
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden', 'true');
+    sessionStorage.setItem(STORAGE_KEY, '1');
+    setTimeout(() => modal.classList.remove('is-visible'), CLOSE_DURATION);
+  };
+
+  modal.querySelector('.flyer-modal-close')?.addEventListener('click', close);
+  modal.querySelector('.flyer-modal-overlay')?.addEventListener('click', close);
+  modal.querySelector('.flyer-modal-link')?.addEventListener('click', close);
+
+  modal.classList.add('is-visible');
+  modal.setAttribute('aria-hidden', 'false');
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => modal.classList.add('is-open'));
+  });
+}
+
 initScrollCue();
 initWhoWeAreSlideshow();
+initFlyerPopup();
