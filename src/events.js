@@ -19,6 +19,28 @@ function eventAnchorId(title, date) {
 // denser default grid does (see final report for the full reasoning).
 const LARGE_GRID_CATEGORIES = new Set(['Holiday Performances', 'Special Events']);
 
+// Event dates are stored as display strings ("Saturday, August 8, 2026 - 5:00pm"
+// or "July 23, 2026"). Pull out the "Month D, YYYY" part and treat the event as
+// upcoming through the end of that day. If a date can't be parsed, treat it as
+// upcoming — better to over-promote than to silently bury a real future concert.
+const MONTHS = {
+  january: 0, february: 1, march: 2, april: 3, may: 4, june: 5,
+  july: 6, august: 7, september: 8, october: 9, november: 10, december: 11
+};
+
+function parseEventDate(dateStr) {
+  const m = /([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})/.exec(dateStr || '');
+  if (!m) return null;
+  const month = MONTHS[m[1].toLowerCase()];
+  if (month == null) return null;
+  return new Date(Number(m[3]), month, Number(m[2]), 23, 59, 59);
+}
+
+function isPastEvent(event) {
+  const date = parseEventDate(event.date);
+  return date !== null && date.getTime() < Date.now();
+}
+
 function escapeHtml(str) {
   if (str == null) return '';
   return String(str)
@@ -29,6 +51,7 @@ function escapeHtml(str) {
 }
 
 function galleryLinkHtml(event) {
+  if (event.inGallery === false) return '';
   // Prefer the explicit, stored id (set once in events-data.js and matched once
   // in gallery.html) over recomputing from title+date live — this is what
   // keeps the link stable if a title ever gets a wording tweak later.
@@ -38,7 +61,27 @@ function galleryLinkHtml(event) {
 
 function renderFeatured() {
   const el = document.getElementById('featuredEvent');
-  if (!el || !featuredEvent) return;
+  if (!el) return;
+
+  const eyebrow = document.getElementById('featuredEventEyebrow');
+  const past = featuredEvent && isPastEvent(featuredEvent);
+
+  if (!featuredEvent) {
+    // No featured event at all: show the between-bookings state rather than
+    // an empty card frame.
+    if (eyebrow) eyebrow.textContent = 'Performances';
+    el.classList.add('events-hero-card--solo');
+    el.innerHTML = `
+      <div class="events-hero-copy events-hero-copy--solo">
+        <h2>Between concerts right now</h2>
+        <p class="event-address">New performances are added here as soon as they&rsquo;re confirmed.</p>
+        <a class="btn btn--light" href="contact.html">Host a performance</a>
+      </div>
+    `;
+    return;
+  }
+
+  if (past && eyebrow) eyebrow.textContent = 'Most Recent Concert';
 
   el.innerHTML = `
     <div class="events-hero-image">
@@ -48,6 +91,7 @@ function renderFeatured() {
       <h2>${escapeHtml(featuredEvent.title)}</h2>
       ${featuredEvent.address ? `<p class="event-address">${escapeHtml(featuredEvent.address)}</p>` : ''}
       <p class="event-date">${escapeHtml(featuredEvent.date)}</p>
+      ${past ? '<a class="btn btn--light" href="contact.html">Host the next one</a>' : ''}
     </div>
   `;
 }
@@ -77,7 +121,9 @@ function placeholderCardHtml(event) {
 }
 
 function eventCardHtml(event) {
-  if (event.placeholder) return placeholderCardHtml(event);
+  // A "reserved slot" card only makes sense while its date is still ahead —
+  // once the concert has happened it reads as a normal past event.
+  if (event.placeholder && !isPastEvent(event)) return placeholderCardHtml(event);
 
   const cardClasses = ['event-card', 'reveal'];
   if (event.featured) cardClasses.push('event-card--featured');

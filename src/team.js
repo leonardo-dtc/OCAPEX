@@ -1,3 +1,5 @@
+import { setPageInert } from './layout.js';
+
 function initBioModals() {
   const triggers = Array.from(document.querySelectorAll('[data-modal-target]'));
   if (!triggers.length) return;
@@ -9,16 +11,16 @@ function initBioModals() {
     lastFocused = document.activeElement;
     activeModal = modal;
     modal.classList.add('is-open');
-    modal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+    setPageInert(true);
     modal.querySelector('.bio-modal-close')?.focus();
   }
 
   function close() {
     if (!activeModal) return;
     activeModal.classList.remove('is-open');
-    activeModal.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
+    setPageInert(false);
     lastFocused?.focus();
     activeModal = null;
   }

@@ -13,11 +13,11 @@
 // break the cross-link the way relying on a live title+date guess could.
 
 export const featuredEvent = {
-  id: "ev-sound-of-giving-hollywood-saturday-august-8-2026-5-00pm",
-  title: "Sound of Giving | Hollywood",
-  address: "7241 Taft St, Hollywood, FL",
-  date: "Saturday, August 8, 2026 - 5:00pm",
-  image: "/photos/events/featured.jpg"
+  id: "ev-sunscape-boca-raton-concert-september-21-2026",
+  title: "Sunscape Boca Raton Concert",
+  address: "22501 Boca Rio Rd, Boca Raton, FL",
+  date: "Monday, September 21, 2026 - 2:00pm",
+  image: "/photos/events/community-22.jpg"
 };
 
 export const eventCategories = [
@@ -25,28 +25,40 @@ export const eventCategories = [
     name: "Special Events",
     events: [
       {
+        id: "ev-ann-storck-center-partnership-christmas-concert-december-8-2026",
+        title: "Ann Storck Center Partnership Christmas Concert",
+        address: "1790 SW 43rd Way, Fort Lauderdale, FL 33317",
+        date: "Tuesday, December 8, 2026",
+        image: "/photos/events/community-19.jpg",
+        badgeLabel: "Upcoming Concert",
+        featured: true,
+        placeholder: true,
+        // No gallery photos yet — this hasn't happened.
+        inGallery: false
+      },
+      {
         id: "ev-imagina-childrens-foundation-sound-of-giving-full-benefit-concert-august-8-2026",
         title: "Imagina Children's Foundation Sound of Giving Full Benefit Concert",
         address: "7241 Taft St, Hollywood, FL",
         date: "Saturday, August 8, 2026 - 5:00pm",
-        image: "/photos/events/featured.jpg",
-        badgeLabel: "Upcoming Concert",
-        featured: true,
-        placeholder: true
+        image: "/photos/events/special-09.jpg",
+        featured: true
       },
       {
         id: "ev-ann-storck-center-partnership-concert-july-23-2026",
         title: "Ann Storck Center Partnership Concert",
         address: "1790 SW 43rd Way, Fort Lauderdale, FL 33317",
         date: "July 23, 2026",
-        image: "/photos/events/community-19.jpg"
+        image: "/photos/events/community-19.jpg",
+        featured: true
       },
       {
         id: "ev-ann-storck-center-partnership-concert-july-9-2026",
         title: "Ann Storck Center Partnership Concert",
         address: "1790 SW 43rd Way, Fort Lauderdale, FL 33317",
         date: "July 9, 2026",
-        image: "/photos/events/community-20.jpg"
+        image: "/photos/events/community-20.jpg",
+        featured: true
       },
       {
         id: "ev-cleveland-clinic-weston-hospital-concert-june-15-2026",
@@ -152,7 +164,7 @@ export const eventCategories = [
         title: "Philippine Summer Cultural Festival Performance",
         address: "9067 Southern Blvd, West Palm Beach, FL",
         date: "June 7, 2025",
-        image: "/photos/events/holiday-06.jpg"
+        image: "/photos/events/holiday-10.jpg"
       },
       {
         id: "ev-chinese-chamber-of-commerce-performance-february-9-2025",
@@ -180,6 +192,32 @@ export const eventCategories = [
   {
     name: "Community Concerts",
     events: [
+      {
+        id: "ev-sunscape-boca-raton-concert-september-21-2026",
+        title: "Sunscape Boca Raton Concert",
+        address: "22501 Boca Rio Rd, Boca Raton, FL",
+        date: "Monday, September 21, 2026 - 2:00pm",
+        image: "/photos/events/community-22.jpg",
+        badgeLabel: "Upcoming Concert",
+        featured: true,
+        placeholder: true,
+        // No gallery photos yet — this hasn't happened.
+        inGallery: false
+      },
+      {
+        id: "ev-sunscape-boca-raton-memory-care-concert-august-24-2026",
+        title: "Sunscape Boca Raton Memory Care Concert",
+        address: "22501 Boca Rio Rd, Boca Raton, FL",
+        date: "August 24, 2026",
+        image: "/photos/events/community-29.jpg"
+      },
+      {
+        id: "ev-sunscape-boca-raton-assisted-living-concert-august-23-2026",
+        title: "Sunscape Boca Raton Assisted Living Concert",
+        address: "22501 Boca Rio Rd, Boca Raton, FL",
+        date: "August 23, 2026",
+        image: "/photos/events/community-28.jpg"
+      },
       {
         id: "ev-the-arbor-at-delray-concert-july-25-2026",
         title: "The Arbor at Delray Concert",

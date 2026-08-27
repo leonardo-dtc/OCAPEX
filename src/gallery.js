@@ -1,3 +1,5 @@
+import { setPageInert } from './layout.js';
+
 function initLightbox() {
   const lightbox = document.getElementById('lightbox');
   const closeBtn = document.getElementById('lightboxClose');
@@ -33,13 +35,16 @@ function initLightbox() {
     render();
     lightbox.classList.add('is-open');
     document.body.style.overflow = 'hidden';
+    setPageInert(true);
     closeBtn.focus();
   }
 
   function close() {
+    // Leave the current image in place while the lightbox fades out —
+    // render() replaces it before the next open, so nothing stale flashes.
     lightbox.classList.remove('is-open');
     document.body.style.overflow = '';
-    imageEl.src = '';
+    setPageInert(false);
     if (lastFocused) lastFocused.focus();
   }
 

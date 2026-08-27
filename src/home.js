@@ -38,29 +38,49 @@ function initWhoWeAreSlideshow() {
   show(index);
 }
 
+import { setPageInert } from './layout.js';
+
 function initFlyerPopup() {
   const modal = document.getElementById('flyerModal');
   if (!modal) return;
+
+  // A flyer for a concert that already happened should never pop up. The
+  // markup carries data-expires="YYYY-MM-DD" (the day after the event);
+  // once that date arrives the popup silently retires itself.
+  const expires = modal.dataset.expires;
+  if (expires) {
+    const cutoff = new Date(expires + 'T00:00:00');
+    if (!Number.isNaN(cutoff.getTime()) && Date.now() >= cutoff.getTime()) return;
+  }
 
   const STORAGE_KEY = 'ocapex-flyer-seen';
   const CLOSE_DURATION = 220;
   if (sessionStorage.getItem(STORAGE_KEY)) return;
 
+  const lastFocused = document.activeElement;
+
   const close = () => {
     modal.classList.remove('is-open');
-    modal.setAttribute('aria-hidden', 'true');
     sessionStorage.setItem(STORAGE_KEY, '1');
+    setPageInert(false);
+    if (lastFocused instanceof HTMLElement) lastFocused.focus();
     setTimeout(() => modal.classList.remove('is-visible'), CLOSE_DURATION);
   };
 
   modal.querySelector('.flyer-modal-close')?.addEventListener('click', close);
   modal.querySelector('.flyer-modal-overlay')?.addEventListener('click', close);
   modal.querySelector('.flyer-modal-link')?.addEventListener('click', close);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.classList.contains('is-open')) close();
+  });
 
   modal.classList.add('is-visible');
-  modal.setAttribute('aria-hidden', 'false');
   requestAnimationFrame(() => {
-    requestAnimationFrame(() => modal.classList.add('is-open'));
+    requestAnimationFrame(() => {
+      modal.classList.add('is-open');
+      setPageInert(true);
+      modal.querySelector('.flyer-modal-close')?.focus();
+    });
   });
 }
 

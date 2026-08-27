@@ -1,12 +1,31 @@
+const prefersReducedMotion = () =>
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export function initReveal() {
   const targets = document.querySelectorAll('.reveal:not(.reveal-observed)');
   if (!targets.length) return;
+
+  // Reduced motion: content is simply there. (The CSS also zeroes the
+  // transitions as a belt-and-braces fallback.)
+  if (prefersReducedMotion()) {
+    targets.forEach(el => {
+      el.classList.add('reveal-observed', 'is-visible');
+    });
+    return;
+  }
 
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
         entry.target.classList.add('is-visible');
         observer.unobserve(entry.target);
+        // Once the staggered entrance has finished, zero the delay inline so
+        // hover/press transitions on cards respond instantly instead of
+        // inheriting the entrance stagger.
+        setTimeout(() => {
+          entry.target.style.transitionDelay = '0s';
+        }, 1400);
       }
     });
   }, { threshold: 0.15, rootMargin: '0px 0px -60px 0px' });
@@ -44,6 +63,12 @@ export function initCounters() {
     const target = parseInt(el.dataset.countTo, 10);
     const prefix = el.dataset.prefix || '';
     const suffix = el.dataset.suffix || '';
+
+    if (prefersReducedMotion()) {
+      el.textContent = prefix + target.toLocaleString() + suffix;
+      return;
+    }
+
     const duration = 1400;
     const start = performance.now();
 

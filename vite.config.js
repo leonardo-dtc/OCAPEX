@@ -9,7 +9,10 @@ export default defineConfig({
         theTeam: resolve(__dirname, 'the-team.html'),
         ourMission: resolve(__dirname, 'our-mission.html'),
         events: resolve(__dirname, 'events.html'),
-        gallery: resolve(__dirname, 'gallery.html')
+        mentorship: resolve(__dirname, 'mentorship.html'),
+        gallery: resolve(__dirname, 'gallery.html'),
+        contact: resolve(__dirname, 'contact.html'),
+        privacy: resolve(__dirname, 'privacy.html')
       }
     }
   }

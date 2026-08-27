@@ -1,13 +1,33 @@
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 500 600;
+  font-display: swap;
+  src: url('/fonts/cormorant-garamond-variable.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Work Sans';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('/fonts/work-sans-variable.woff2') format('woff2');
+}
+
 :root {
   --tan-50: #fbf5ee;
   --tan-100: #f0e0cb;
   --tan-300: #e0bc9e;
   --tan-500: #cf9e6f;
   --tan-700: #a97847;
+  /* Darker warm accent for small text — tan-700 only clears WCAG AA at
+     display sizes, so anything below ~24px uses this instead. */
+  --tan-800: #8a5f38;
   --brown-900: #3a2a1c;
   --brown-800: #4a3524;
   --cream: #fbf3ea;
   --white: #ffffff;
+  --hairline: rgba(58, 42, 28, 0.14);
 
   --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --font-body: 'Work Sans', 'Helvetica Neue', Arial, sans-serif;
@@ -15,10 +35,18 @@
   --header-height: 80px;
   --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
   --transition-base: 400ms var(--ease-smooth);
+  /* Scroll reveals: fast enough that anchor jumps never land on a blank
+     screen, slow enough to keep the site's unhurried feel. */
+  --reveal-duration: 650ms;
+  --reveal-stagger: 70ms;
 }
 
 * {
   box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -27,6 +55,20 @@ body {
   color: var(--brown-900);
   background: var(--cream);
   -webkit-font-smoothing: antialiased;
+}
+
+/* One consistent, brand-colored keyboard focus ring. currentColor keeps it
+   legible on both cream and dark-brown sections without per-context rules. */
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* Anchor targets (gallery groups, event categories) must clear the fixed
+   header when jumped to. */
+[id] {
+  scroll-margin-top: calc(var(--header-height) + 24px);
 }
 
 img {
@@ -51,6 +93,41 @@ h1, h2, h3 {
   max-width: 1180px;
   margin: 0 auto;
   padding: 0 24px;
+}
+
+/* ---------- Visually hidden ---------- */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Skip link ---------- */
+
+.skip-link {
+  position: absolute;
+  top: -48px;
+  left: 12px;
+  z-index: 1000;
+  padding: 0.75rem 1.25rem;
+  background: var(--brown-900);
+  color: var(--white);
+  border-radius: 4px;
+  text-decoration: none;
+  font-family: var(--font-body);
+  font-weight: 600;
+  transition: top 200ms var(--ease-smooth);
+}
+
+.skip-link:focus {
+  top: 12px;
 }
 
 /* ---------- Header ---------- */
@@ -152,8 +229,8 @@ h1, h2, h3 {
 
 .reveal {
   opacity: 0;
-  transform: translateY(40px);
-  transition: opacity 1700ms var(--ease-smooth), transform 1700ms var(--ease-smooth);
+  transform: translateY(18px);
+  transition: opacity var(--reveal-duration) var(--ease-smooth), transform var(--reveal-duration) var(--ease-smooth);
 }
 
 .reveal.is-visible {
@@ -161,8 +238,12 @@ h1, h2, h3 {
   transform: translateY(0);
 }
 
-.reveal-group > * {
-  transition-delay: calc(var(--i, 0) * 180ms);
+/* The (0,2,0) selector keeps the stagger alive on components (.event-card,
+   .gallery-thumb) whose own transition shorthand would otherwise reset
+   transition-delay to 0s. reveal.js clears the delay inline once the
+   entrance finishes so hover/press feedback isn't staggered too. */
+.reveal-group > .reveal {
+  transition-delay: calc(var(--i, 0) * var(--reveal-stagger));
 }
 
 /* ---------- Hero ---------- */
@@ -170,6 +251,7 @@ h1, h2, h3 {
 .hero {
   position: relative;
   min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -270,15 +352,138 @@ section {
   font-size: 0.8rem;
   letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: var(--tan-700);
+  color: var(--tan-800);
   text-align: center;
   margin-bottom: 0.75rem;
+}
+
+/* On the tan-300 surfaces the tan accent loses contrast — use brown instead. */
+.impact .section-eyebrow,
+.page-hero .section-eyebrow {
+  color: var(--brown-800);
 }
 
 .section-title {
   font-size: clamp(2rem, 4vw, 2.75rem);
   text-align: center;
   margin-bottom: 3.5rem;
+}
+
+/* Sections where prose (not a grid) follows the title read better with a
+   tighter title-to-copy gap. */
+.prose-section .section-title,
+.get-involved .section-title,
+.story-section .section-title {
+  margin-bottom: 2rem;
+}
+
+/* Smaller centered subhead used for mid-page headings on the contact and
+   privacy pages (replaces per-page inline styles). */
+.section-subtitle {
+  font-size: clamp(1.4rem, 2.4vw, 1.8rem);
+  text-align: center;
+  margin: 3rem 0 1.25rem;
+}
+
+/* ---------- Inline text links ---------- */
+
+/* Links inside running copy must be visibly links, not secret ones. */
+.prose-section p a,
+.get-involved p a,
+.who-we-are p a,
+.past-performances > .container > p a {
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--tan-500);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 200ms var(--ease-smooth), color 200ms var(--ease-smooth);
+}
+
+.prose-section p a:hover,
+.get-involved p a:hover,
+.who-we-are p a:hover,
+.past-performances > .container > p a:hover {
+  color: var(--tan-800);
+  text-decoration-color: var(--tan-800);
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1.9rem;
+  border: 1.5px solid var(--brown-900);
+  border-radius: 999px;
+  background: var(--brown-900);
+  color: var(--tan-50);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 200ms var(--ease-smooth), color 200ms var(--ease-smooth), border-color 200ms var(--ease-smooth), transform 160ms var(--ease-smooth), box-shadow 200ms var(--ease-smooth);
+}
+
+.btn:hover {
+  background: var(--brown-800);
+  border-color: var(--brown-800);
+  box-shadow: 0 10px 24px rgba(58, 42, 28, 0.18);
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--brown-900);
+}
+
+.btn--ghost:hover {
+  background: var(--brown-900);
+  color: var(--tan-50);
+  box-shadow: 0 10px 24px rgba(58, 42, 28, 0.14);
+}
+
+/* For dark panels (events hero). */
+.btn--light {
+  margin-top: 1.5rem;
+  background: transparent;
+  border-color: var(--tan-300);
+  color: var(--tan-100);
+}
+
+.btn--light:hover {
+  background: var(--tan-100);
+  border-color: var(--tan-100);
+  color: var(--brown-900);
+  box-shadow: none;
+}
+
+.cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 2.25rem;
+}
+
+.get-involved p {
+  max-width: 760px;
+  margin-left: auto;
+  margin-right: auto;
+  line-height: 1.8;
+  color: var(--brown-800);
+}
+
+/* Inside a prose column the surrounding paragraphs already carry the
+   vertical rhythm. */
+.prose-section .cta-row {
+  margin: 0.5rem 0 2rem;
 }
 
 /* ---------- Impact stats ---------- */
@@ -291,7 +496,7 @@ section {
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 2.5rem 2rem;
+  gap: 2.75rem 2rem;
 }
 
 .stat-card {
@@ -300,15 +505,29 @@ section {
 
 .stat-number {
   font-family: var(--font-display);
-  font-size: 3rem;
+  font-size: clamp(2.5rem, 4.5vw, 3.25rem);
+  line-height: 1.05;
   color: var(--brown-900);
   display: block;
+  font-variant-numeric: lining-nums;
 }
 
 .stat-label {
-  font-size: 0.95rem;
+  font-size: 0.92rem;
+  line-height: 1.45;
   color: var(--brown-800);
-  margin-top: 0.35rem;
+  margin-top: 0.5rem;
+  max-width: 16em;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Two columns on small screens: eight single-file stats scroll forever. */
+@media (max-width: 640px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2.25rem 1rem;
+  }
 }
 
 /* ---------- Who we are ---------- */
@@ -329,6 +548,21 @@ section {
   line-height: 1.75;
   font-size: 1.05rem;
   color: var(--brown-800);
+  margin: 0 0 1.25rem;
+}
+
+.who-we-are p:last-child {
+  margin-bottom: 0;
+}
+
+.who-we-are .section-eyebrow {
+  text-align: left;
+}
+
+.who-we-are h2 {
+  text-align: left;
+  margin-bottom: 1.5rem;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
 }
 
 .photo-slideshow {
@@ -383,9 +617,15 @@ section {
   height: 20px;
 }
 
-.photo-slideshow-arrow:hover {
-  background: var(--white);
-  transform: translateY(-50%) scale(1.08);
+@media (hover: hover) and (pointer: fine) {
+  .photo-slideshow-arrow:hover {
+    background: var(--white);
+    transform: translateY(-50%) scale(1.08);
+  }
+}
+
+.photo-slideshow-arrow:active {
+  transform: translateY(-50%) scale(0.94);
 }
 
 .photo-slideshow-prev {
@@ -422,20 +662,22 @@ section {
 .values {
   background: var(--brown-900);
   color: var(--tan-100);
-  text-align: center;
 }
 
-.values .section-eyebrow { color: var(--tan-300); }
+.values .container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4rem;
+  align-items: center;
+}
 
-.values-photo {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 2.5rem;
+.values .section-eyebrow {
+  color: var(--tan-300);
+  text-align: left;
 }
 
 .values-photo img {
   width: 100%;
-  max-width: 480px;
   aspect-ratio: 16 / 10;
   object-fit: cover;
   border: 1px solid rgba(224, 188, 158, 0.35);
@@ -445,8 +687,8 @@ section {
 
 .values-word {
   font-family: var(--font-display);
-  font-size: clamp(1.6rem, 3.4vw, 2.4rem);
-  margin-bottom: 2.5rem;
+  font-size: clamp(1.4rem, 2.6vw, 2rem);
+  margin-bottom: 1.5rem;
 }
 
 .values-word span {
@@ -454,8 +696,6 @@ section {
 }
 
 .values p {
-  max-width: 720px;
-  margin: 0 auto;
   line-height: 1.8;
   color: var(--tan-100);
   opacity: 0.9;
@@ -467,6 +707,23 @@ section {
   background: var(--cream);
   padding-top: calc(var(--header-height) + 3.5rem);
   padding-bottom: 2rem;
+}
+
+/* The intro copy directly follows the hero card — halve the doubled-up
+   section padding so the page doesn't open with a hollow gap. */
+.events-hero + .prose-section {
+  padding-top: 3rem;
+}
+
+/* Between-bookings state: a single dark panel, no empty image column.
+   Compound selector so it outranks the base .events-hero-card template
+   regardless of rule order. */
+.events-hero-card.events-hero-card--solo {
+  grid-template-columns: 1fr;
+}
+
+.events-hero-copy--solo {
+  min-height: 320px;
 }
 
 .events-hero-card {
@@ -530,7 +787,7 @@ section {
   font-weight: 500;
   font-size: clamp(1.4rem, 2.6vw, 1.9rem);
   text-align: center;
-  color: var(--tan-700);
+  color: var(--tan-800);
   margin-bottom: 2.25rem;
 }
 
@@ -542,7 +799,7 @@ section {
 }
 
 .event-grid .event-card {
-  flex: 1 1 260px;
+  flex: 0 1 260px;
   max-width: 320px;
 }
 
@@ -551,12 +808,14 @@ section {
   border-radius: 4px;
   overflow: hidden;
   box-shadow: 0 8px 20px rgba(58, 42, 28, 0.08);
-  transition: opacity 1700ms var(--ease-smooth), transform 300ms var(--ease-smooth), box-shadow 300ms var(--ease-smooth);
+  transition: opacity var(--reveal-duration) var(--ease-smooth), transform 240ms var(--ease-smooth), box-shadow 240ms var(--ease-smooth);
 }
 
-.event-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 16px 32px rgba(58, 42, 28, 0.14);
+@media (hover: hover) and (pointer: fine) {
+  .event-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 32px rgba(58, 42, 28, 0.14);
+  }
 }
 
 .event-card-image {
@@ -596,7 +855,7 @@ section {
 }
 
 .event-card .event-date {
-  color: var(--tan-700);
+  color: var(--tan-800);
   font-weight: 500;
 }
 
@@ -618,51 +877,104 @@ section {
 
 .site-footer {
   background: var(--tan-300);
-  padding: 3rem 0;
+  border-top: 1px solid var(--hairline);
+  padding: 3rem 0 2.75rem;
   text-align: center;
+}
+
+.footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 1.75rem;
+  margin-bottom: 1.75rem;
+}
+
+.footer-nav a {
+  font-size: 0.88rem;
+  letter-spacing: 0.03em;
+  color: var(--brown-900);
+  padding: 0.35rem 0.15rem;
+  border-bottom: 1px solid transparent;
+  transition: border-color 200ms var(--ease-smooth);
+}
+
+.footer-nav a:hover {
+  border-color: var(--brown-900);
 }
 
 .social-row {
   display: flex;
   justify-content: center;
   gap: 1.25rem;
-  margin-bottom: 1rem;
+  margin-bottom: 1.5rem;
 }
 
 .social-row a {
-  width: 58px;
-  height: 58px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   background: rgba(58, 42, 28, 0.08);
   color: var(--brown-900);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 250ms var(--ease-smooth), color 250ms var(--ease-smooth), transform 250ms var(--ease-smooth);
+  transition: background 250ms var(--ease-smooth), color 250ms var(--ease-smooth), transform 200ms var(--ease-smooth);
 }
 
 .social-row a svg {
-  width: 36px;
-  height: 36px;
+  width: 22px;
+  height: 22px;
   fill: currentColor;
 }
 
-.social-row a:hover {
-  background: var(--brown-900);
-  color: var(--white);
-  transform: translateY(-3px);
+@media (hover: hover) and (pointer: fine) {
+  .social-row a:hover {
+    background: var(--brown-900);
+    color: var(--white);
+    transform: translateY(-3px);
+  }
+}
+
+.social-row a:active {
+  transform: scale(0.94);
+}
+
+.footer-email {
+  display: inline-block;
+  margin-bottom: 1.1rem;
+  font-size: 0.9rem;
+  color: var(--brown-900);
+  border-bottom: 1px solid var(--brown-800);
+  padding-bottom: 1px;
+  transition: color 200ms var(--ease-smooth), border-color 200ms var(--ease-smooth);
+}
+
+.footer-email:hover {
+  color: var(--tan-800);
+  border-color: var(--tan-800);
 }
 
 .site-footer p {
   font-size: 0.85rem;
   color: var(--brown-800);
+  margin: 0;
 }
 
 .site-footer .footer-credit {
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   color: var(--brown-800);
-  opacity: 0.6;
-  margin-top: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.site-footer .footer-credit a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color 200ms var(--ease-smooth);
+}
+
+.site-footer .footer-credit a:hover {
+  color: var(--brown-900);
 }
 
 /* ---------- Page hero (interior pages) ---------- */
@@ -717,7 +1029,7 @@ section {
   font-size: 0.75rem;
   letter-spacing: 0.15em;
   text-transform: uppercase;
-  color: var(--tan-700);
+  color: var(--tan-800);
   margin-bottom: 0.5rem;
 }
 
@@ -744,6 +1056,63 @@ section {
   font-size: 0.95rem;
   line-height: 1.7;
   color: var(--brown-800);
+}
+
+/* ---------- Junior team ---------- */
+
+/* Follows the founders grid on the same surface — drop the doubled section
+   padding so the two tiers read as one "people" story. */
+.team-section--junior {
+  padding-top: 0;
+}
+
+.team-section--junior .section-title {
+  margin-bottom: 1.25rem;
+}
+
+.junior-intro {
+  max-width: 620px;
+  margin: 0 auto 3rem;
+  text-align: center;
+  line-height: 1.75;
+  font-size: 1.02rem;
+  color: var(--brown-800);
+}
+
+.team-card--junior .team-card-body {
+  padding: 1.5rem 1.5rem 1.75rem;
+}
+
+.team-card--junior .team-card-name {
+  font-size: 1.4rem;
+}
+
+/* Placeholder portrait: brand letterforms on a warm gradient — reads as an
+   intentional reserved seat, not a broken image. Shorter than the founder
+   portraits so the section reads as a supporting tier. */
+.team-avatar {
+  aspect-ratio: 4 / 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 0.4rem;
+  background: linear-gradient(160deg, var(--tan-100) 0%, var(--tan-50) 55%, var(--tan-100) 100%);
+  border-bottom: 1px solid var(--tan-100);
+}
+
+.team-avatar-initials {
+  font-family: var(--font-display);
+  font-size: 3.25rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--tan-500);
+}
+
+.team-avatar-note {
+  font-size: 1.1rem;
+  color: var(--tan-500);
+  opacity: 0.75;
 }
 
 /* ---------- Story ---------- */
@@ -796,6 +1165,13 @@ section {
   inset: 0;
   background-size: cover;
   background-position: center;
+}
+
+/* padding-top alone (for header clearance) skews flex centering below the
+   box's true vertical middle — match it with padding-bottom so the title
+   centers between the section's actual top and bottom edges. */
+.mentorship-page-hero {
+  padding-bottom: var(--header-height);
 }
 
 .page-hero-overlay {
@@ -911,11 +1287,16 @@ section {
   margin-bottom: 0;
 }
 
+/* Note: no content-visibility on .gallery-group — estimated heights make
+   anchor jumps from the Events page ("View in Gallery" #ev-* links) land far
+   from the target group. Thumbnails are lazy-loaded, so the render cost of
+   the full layout is acceptable. */
+
 .gallery-group-title {
   font-family: var(--font-display);
   font-weight: 500;
   font-size: clamp(1.3rem, 2.4vw, 1.7rem);
-  color: var(--tan-700);
+  color: var(--tan-800);
   margin: 0 auto 1.5rem;
   max-width: 40em;
 }
@@ -938,13 +1319,23 @@ section {
   background: var(--tan-100);
   aspect-ratio: 4 / 3;
   box-shadow: 0 8px 20px rgba(58, 42, 28, 0.08);
-  transition: opacity 1700ms var(--ease-smooth), transform 300ms var(--ease-smooth), box-shadow 300ms var(--ease-smooth);
+  transition: opacity var(--reveal-duration) var(--ease-smooth), transform 240ms var(--ease-smooth), box-shadow 240ms var(--ease-smooth);
 }
 
-.gallery-thumb:hover,
+@media (hover: hover) and (pointer: fine) {
+  .gallery-thumb:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 32px rgba(58, 42, 28, 0.14);
+  }
+}
+
 .gallery-thumb:focus-visible {
   transform: translateY(-3px);
   box-shadow: 0 16px 32px rgba(58, 42, 28, 0.14);
+}
+
+.gallery-thumb:active {
+  transform: scale(0.98);
 }
 
 .gallery-thumb img {
@@ -959,15 +1350,22 @@ section {
   position: fixed;
   inset: 0;
   z-index: 200;
-  display: none;
+  display: flex;
   align-items: center;
   justify-content: center;
   padding: 5vh 5vw;
   background: rgba(26, 18, 12, 0.92);
+  /* Enter with a brief fade; exit snaps faster. visibility keeps the closed
+     lightbox out of the tab order and accessibility tree. */
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 160ms var(--ease-smooth), visibility 0s linear 160ms;
 }
 
 .lightbox.is-open {
-  display: flex;
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 240ms var(--ease-smooth);
 }
 
 .lightbox-figure {
@@ -977,6 +1375,13 @@ section {
   display: flex;
   flex-direction: column;
   align-items: center;
+  transform: scale(0.97);
+  transition: transform 160ms var(--ease-smooth);
+}
+
+.lightbox.is-open .lightbox-figure {
+  transform: none;
+  transition: transform 240ms var(--ease-smooth);
 }
 
 .lightbox-figure img {
@@ -1072,6 +1477,15 @@ section {
     order: -1;
   }
 
+  .values .container {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  .values .values-photo {
+    order: -1;
+  }
+
   .team-grid {
     grid-template-columns: 1fr;
     max-width: 420px;
@@ -1103,13 +1517,21 @@ section {
     gap: 0;
     background: var(--tan-50);
     box-shadow: 0 16px 24px rgba(58, 42, 28, 0.08);
-    max-height: 0;
-    overflow: hidden;
-    transition: max-height 450ms var(--ease-smooth);
+    /* Enter/exit on transform + opacity only — no layout animation.
+       visibility keeps the collapsed menu's links out of the tab order. */
+    transform: translateY(-10px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 250ms var(--ease-smooth), opacity 220ms var(--ease-smooth), visibility 0s linear 250ms;
   }
 
   .nav.is-open {
-    max-height: 400px;
+    transform: none;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: transform 280ms var(--ease-smooth), opacity 240ms var(--ease-smooth);
   }
 
   .nav a {
@@ -1121,12 +1543,25 @@ section {
     display: none;
   }
 
+  /* The open menu needs its own current-page marker since the underline
+     animation is disabled here. */
+  .nav a.is-active {
+    box-shadow: inset 3px 0 0 var(--tan-700);
+    font-weight: 600;
+  }
+
   .nav-toggle {
     display: block;
   }
 
   section {
     padding: 4.5rem 0;
+  }
+
+  /* Long centered paragraphs are hard to scan on narrow screens. */
+  .get-involved p,
+  .junior-intro {
+    text-align: left;
   }
 }
 
@@ -1169,8 +1604,10 @@ section {
   box-shadow: 0 14px 30px rgba(58, 42, 28, 0.16);
 }
 
-.event-card--featured:hover {
-  box-shadow: 0 22px 42px rgba(58, 42, 28, 0.22);
+@media (hover: hover) and (pointer: fine) {
+  .event-card--featured:hover {
+    box-shadow: 0 22px 42px rgba(58, 42, 28, 0.22);
+  }
 }
 
 /* Placeholder ("TBD") card — an obviously-reserved slot, not a broken card */
@@ -1196,9 +1633,11 @@ section {
   box-shadow: 0 14px 30px rgba(58, 42, 28, 0.16);
 }
 
-.event-card--placeholder.event-card--featured:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 22px 42px rgba(58, 42, 28, 0.22);
+@media (hover: hover) and (pointer: fine) {
+  .event-card--placeholder.event-card--featured:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 22px 42px rgba(58, 42, 28, 0.22);
+  }
 }
 
 .event-card-image--placeholder {
@@ -1232,12 +1671,12 @@ section {
   margin-bottom: 0.6rem;
   background: transparent;
   border: 1px solid var(--tan-500);
-  color: var(--tan-700);
+  color: var(--tan-800);
   box-shadow: none;
 }
 
 .event-card--placeholder .event-date {
-  color: var(--tan-700);
+  color: var(--tan-800);
   font-style: italic;
 }
 
@@ -1287,7 +1726,7 @@ section {
   margin-top: 0.85rem;
   font-size: 0.82rem;
   font-weight: 500;
-  color: var(--tan-700);
+  color: var(--tan-800);
   border-bottom: 1px solid transparent;
   transition: color 250ms var(--ease-smooth), border-color 250ms var(--ease-smooth);
 }
@@ -1322,7 +1761,7 @@ section {
   font-size: 0.85rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: var(--tan-700);
+  color: var(--tan-800);
   cursor: pointer;
   transition: color 250ms var(--ease-smooth), border-color 250ms var(--ease-smooth);
 }
@@ -1346,15 +1785,20 @@ section {
   position: fixed;
   inset: 0;
   z-index: 210;
-  display: none;
+  display: flex;
   align-items: flex-start;
   justify-content: center;
   padding: 6vh 5vw;
   overflow-y: auto;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 180ms var(--ease-smooth), visibility 0s linear 180ms;
 }
 
 .bio-modal.is-open {
-  display: flex;
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 260ms var(--ease-smooth);
 }
 
 .bio-modal-overlay {
@@ -1373,6 +1817,13 @@ section {
   border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 30px 70px rgba(26, 18, 12, 0.45);
+  transform: scale(0.97) translateY(10px);
+  transition: transform 180ms var(--ease-smooth);
+}
+
+.bio-modal.is-open .bio-modal-panel {
+  transform: none;
+  transition: transform 300ms var(--ease-smooth);
 }
 
 .bio-modal-scroll {
@@ -1579,5 +2030,491 @@ section {
 
   .flyer-modal-panel {
     max-width: 100%;
+  }
+}
+
+/* ---------- Prose lists (privacy page etc.) ---------- */
+
+.prose-list {
+  margin: 0 0 1.5rem;
+  padding-left: 1.35rem;
+  color: var(--brown-800);
+  font-size: 1.02rem;
+  line-height: 1.8;
+}
+
+.prose-list li {
+  margin-bottom: 0.6rem;
+}
+
+.prose-list li::marker {
+  color: var(--tan-700);
+}
+
+/* ---------- Partnerships (Our Mission page) ---------- */
+
+/* Sits between the dark story section and the tan vision section, so it needs
+   a light surface of its own — cards are white against it. */
+.partners {
+  background: var(--tan-50);
+}
+
+.partners .container {
+  max-width: 940px;
+}
+
+/* Prose, not a grid, follows this title — same tighter gap the other
+   prose-led sections use. */
+.partners .section-title {
+  margin-bottom: 2rem;
+}
+
+.partners-intro {
+  max-width: 680px;
+  margin: 0 auto 3.5rem;
+  text-align: center;
+  line-height: 1.85;
+  font-size: 1.05rem;
+  color: var(--brown-800);
+}
+
+.partner {
+  margin-bottom: 4.5rem;
+}
+
+.partner:last-of-type {
+  margin-bottom: 0;
+}
+
+.partner-card {
+  display: grid;
+  grid-template-columns: 250px 1fr;
+  gap: 2.5rem;
+  /* Stretch, not center: the logo cell carries the divider rule, and a rule
+     sized to the logo instead of the card reads as an accident. */
+  align-items: stretch;
+  margin-bottom: 3rem;
+  padding: 2.25rem 2.5rem;
+  background: var(--white);
+  border-radius: 4px;
+  box-shadow: 0 8px 20px rgba(58, 42, 28, 0.08);
+}
+
+/* Partner logos arrive at whatever size and aspect their owners publish them
+   at. A fixed-height contain box on a white plate is what makes two foreign
+   logos read as the same optical weight beside each other — and it keeps the
+   hairline separator from cutting through a transparent PNG's whitespace. */
+.partner-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 96px;
+  padding: 0.5rem 1rem;
+  border-right: 1px solid var(--hairline);
+  transition: transform 240ms var(--ease-smooth);
+}
+
+/* A fixed height (rather than max-height) lets the width/height attributes
+   reserve the box before the lazy-loaded logo arrives — otherwise both logos
+   collapse to zero and the card reflows on load. */
+.partner-logo img {
+  width: auto;
+  height: 64px;
+  max-width: 100%;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .partner-logo:hover {
+    transform: scale(1.03);
+  }
+}
+
+.partner-name {
+  font-size: clamp(1.45rem, 3vw, 1.9rem);
+  color: var(--brown-900);
+  margin-bottom: 0.4rem;
+}
+
+.partner-meta {
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--tan-800);
+  margin: 0 0 1.15rem;
+}
+
+.partner-copy {
+  font-size: 1rem;
+  line-height: 1.8;
+  color: var(--brown-800);
+  margin: 0;
+}
+
+/* Outbound partner site — same visual language as the citation links on the
+   research section, recoloured for a light surface. */
+.partner-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin-top: 1.25rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--tan-800);
+  border-bottom: 1px solid var(--tan-500);
+  padding-bottom: 2px;
+  transition: color 250ms var(--ease-smooth), border-color 250ms var(--ease-smooth);
+}
+
+.partner-link:hover {
+  color: var(--brown-900);
+  border-color: var(--brown-900);
+}
+
+.partner-link::after {
+  content: '\2197';
+  font-size: 0.85em;
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+
+.partner-concert {
+  margin-bottom: 2.75rem;
+  text-align: center;
+}
+
+.partner-concert:last-child {
+  margin-bottom: 0;
+}
+
+.partner-concert-title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(1.15rem, 2.2vw, 1.45rem);
+  line-height: 1.25;
+  color: var(--brown-900);
+  margin: 0 auto 1.35rem;
+  max-width: 30em;
+}
+
+.partner-concert-date {
+  display: block;
+  margin-top: 0.45rem;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--tan-800);
+}
+
+.partners-cta {
+  max-width: 620px;
+  margin: 4.5rem auto 0;
+  padding-top: 3rem;
+  border-top: 1px solid var(--hairline);
+  text-align: center;
+  font-size: 1.02rem;
+  line-height: 1.8;
+  color: var(--brown-800);
+}
+
+.partners-cta a {
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--tan-500);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  transition: color 200ms var(--ease-smooth), text-decoration-color 200ms var(--ease-smooth);
+}
+
+.partners-cta a:hover {
+  color: var(--tan-800);
+  text-decoration-color: var(--tan-800);
+}
+
+@media (max-width: 780px) {
+  .partner-card {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+    padding: 2rem 1.75rem;
+    text-align: center;
+  }
+
+  .partner-logo {
+    min-height: 0;
+    padding: 0 0 1.75rem;
+    border-right: none;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  /* Centred display type is fine; a centred paragraph of this length is not. */
+  .partner-copy {
+    text-align: left;
+  }
+}
+
+/* Same treatment, at the same breakpoint the site's other long centered
+   paragraphs use. It lives here rather than in that shared rule because this
+   block comes later in the file and would otherwise override it. */
+@media (max-width: 720px) {
+  .partners-intro {
+    text-align: left;
+  }
+}
+
+/* ---------- Music Mentorship (Events page) ---------- */
+
+/* The events page is otherwise cream end to end, so tan-50 would be invisible
+   here — this section needs a genuinely different surface to read as its own
+   thing, and the dark ground makes the photos and the clip the focus. */
+.mentorship {
+  background: var(--brown-900);
+  color: var(--tan-100);
+}
+
+.mentorship .section-eyebrow {
+  color: var(--tan-300);
+}
+
+.mentorship .section-title {
+  color: var(--white);
+  margin-bottom: 2rem;
+}
+
+.mentorship-intro {
+  max-width: 680px;
+  margin: 0 auto 3.5rem;
+  text-align: center;
+  line-height: 1.85;
+  font-size: 1.05rem;
+  color: var(--tan-100);
+  opacity: 0.92;
+}
+
+.mentorship-session-title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(1.15rem, 2.2vw, 1.45rem);
+  line-height: 1.25;
+  text-align: center;
+  color: var(--white);
+  margin: 0 auto 1.75rem;
+}
+
+.mentorship-session-date {
+  display: block;
+  margin-top: 0.45rem;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--tan-300);
+}
+
+.mentorship-video {
+  margin: 0 auto 3rem;
+  max-width: 380px;
+  text-align: center;
+}
+
+.mentorship-video-frame {
+  position: relative;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--brown-800);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+.mentorship-video-player {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Sits over the clip rather than beside it: the frame is the only thing this
+   button acts on, and a control parked outside it reads as unrelated. */
+.mentorship-video-toggle {
+  position: absolute;
+  right: 0.7rem;
+  bottom: 0.7rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  color: var(--white);
+  background: rgba(58, 42, 28, 0.62);
+  backdrop-filter: blur(6px);
+  transition: background 200ms var(--ease-smooth), transform 160ms var(--ease-smooth);
+}
+
+.mentorship-video-toggle:hover {
+  background: rgba(58, 42, 28, 0.85);
+}
+
+.mentorship-video-toggle:active {
+  transform: scale(0.94);
+}
+
+.mentorship-video-toggle svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+/* One button, two glyphs — whichever matches the current state is shown. */
+.mentorship-video-toggle .mentorship-icon-play,
+.mentorship-video-toggle.is-paused .mentorship-icon-pause {
+  display: none;
+}
+
+.mentorship-video-toggle.is-paused .mentorship-icon-play {
+  display: block;
+}
+
+.mentorship-video figcaption {
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--tan-300);
+}
+
+/* The shared thumbnails are tuned for cream; on the dark ground they need a
+   deeper shadow to separate from the background rather than float on it. */
+.mentorship .gallery-grid {
+  max-width: 940px;
+  margin: 0 auto;
+}
+
+.mentorship .gallery-thumb {
+  background: var(--brown-800);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mentorship .gallery-thumb:hover {
+    box-shadow: 0 18px 38px rgba(0, 0, 0, 0.42);
+  }
+}
+
+.mentorship .gallery-thumb:focus-visible {
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.42);
+}
+
+/* Sends visitors to the same photos in the full gallery stream — same
+   treatment as the Events page's "View in Gallery" links, on dark. */
+.mentorship-gallery-link {
+  margin: 2.5rem 0 0;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.mentorship-gallery-link a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 500;
+  color: var(--tan-300);
+  border-bottom: 1px solid transparent;
+  padding-bottom: 2px;
+  transition: color 250ms var(--ease-smooth), border-color 250ms var(--ease-smooth);
+}
+
+.mentorship-gallery-link a:hover {
+  color: var(--white);
+  border-color: var(--tan-300);
+}
+
+@media (max-width: 720px) {
+  /* Long centered paragraphs are hard to scan on narrow screens — same
+     treatment the site's other centered intros get. */
+  .mentorship-intro {
+    text-align: left;
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+
+/* Fewer and gentler, not zero: opacity fades collapse to near-instant, and
+   everything that moves, zooms, or counts stops moving. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .site-header {
+    transition-duration: 1ms;
+  }
+
+  .reveal {
+    transform: none;
+    transition-duration: 1ms;
+    transition-delay: 0ms;
+  }
+
+  .reveal-group > * {
+    transition-delay: 0ms;
+  }
+
+  .hero-bg {
+    animation: none;
+    transform: none;
+  }
+
+  .scroll-cue::before {
+    animation: none;
+  }
+
+  .photo-slideshow-img {
+    transition-duration: 1ms;
+  }
+
+  .event-card,
+  .gallery-thumb,
+  .social-row a,
+  .photo-slideshow-arrow,
+  .partner-logo,
+  .mentorship-video-toggle,
+  .btn {
+    transition-duration: 1ms;
+  }
+
+  .event-card:hover,
+  .event-card--placeholder.event-card--featured:hover,
+  .gallery-thumb:hover,
+  .gallery-thumb:focus-visible,
+  .partner-logo:hover {
+    transform: none;
+  }
+
+  .reveal-group > .reveal {
+    transition-delay: 0ms;
+  }
+
+  .lightbox,
+  .lightbox-figure,
+  .bio-modal,
+  .bio-modal-panel,
+  .flyer-modal-overlay,
+  .flyer-modal-panel,
+  .flyer-modal.is-open .flyer-modal-overlay,
+  .flyer-modal.is-open .flyer-modal-panel {
+    transition-duration: 1ms;
+  }
+
+  .lightbox-figure,
+  .bio-modal-panel,
+  .flyer-modal-panel {
+    transform: none;
+  }
+
+  .nav,
+  .nav.is-open {
+    transition: none;
   }
 }
