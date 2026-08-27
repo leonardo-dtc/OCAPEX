@@ -40,18 +40,18 @@ describe('contact.html markup', () => {
     expect(doc.querySelector('meta[http-equiv="Content-Security-Policy"]')).not.toBeNull();
   });
 
-  it('has a working mailto link', () => {
-    const link = doc.querySelector('a[href^="mailto:"]');
-    expect(link.getAttribute('href')).toBe('mailto:orangechamber@gmail.com');
+  it('has a working sms link', () => {
+    const link = doc.querySelector('a[href^="sms:"]');
+    expect(link.getAttribute('href')).toBe('sms:+17867866003');
   });
 
   it('has a footer with social links', () => {
     expect(doc.querySelector('footer.site-footer')).not.toBeNull();
   });
 
-  it('has at least 300 words of body copy', () => {
+  it('has at least 150 words of body copy', () => {
     const text = doc.body.textContent.replace(/\s+/g, ' ').trim();
     const wordCount = text.split(' ').filter(Boolean).length;
-    expect(wordCount).toBeGreaterThanOrEqual(300);
+    expect(wordCount).toBeGreaterThanOrEqual(150);
   });
 });

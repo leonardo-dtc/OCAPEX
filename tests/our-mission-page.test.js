@@ -80,7 +80,7 @@ describe('our-mission.html markup', () => {
 
   it('shows every Ann Storck and Imagina concert photo, grouped per concert', () => {
     const thumbs = Array.from(doc.querySelectorAll('#partnerships .gallery-thumb'));
-    expect(thumbs.length).toBe(27);
+    expect(thumbs.length).toBe(36);
 
     // Each concert is its own lightbox group, so the arrows never walk from
     // one concert into another.
@@ -91,6 +91,7 @@ describe('our-mission.html markup', () => {
     expect(groups).toEqual({
       'partner-ann-storck-2026-07-23': 3,
       'partner-ann-storck-2026-07-09': 6,
+      'partner-imagina-2026-08-08': 9,
       'partner-imagina-2026-04-11': 12,
       'partner-imagina-2025-09-20': 6
     });

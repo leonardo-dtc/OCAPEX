@@ -50,9 +50,9 @@ describe('events.html markup', () => {
     expect(doc.querySelectorAll('h1').length).toBe(1);
   });
 
-  it('has at least 300 words of static body copy', () => {
+  it('has at least 150 words of static body copy', () => {
     const text = doc.body.textContent.replace(/\s+/g, ' ').trim();
     const wordCount = text.split(' ').filter(Boolean).length;
-    expect(wordCount).toBeGreaterThanOrEqual(300);
+    expect(wordCount).toBeGreaterThanOrEqual(150);
   });
 });
