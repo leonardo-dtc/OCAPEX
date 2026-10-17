@@ -67,6 +67,10 @@ describe('the-team.html markup', () => {
       'leonardo.jpg': [788, 900],
       'ziqi.jpg': [868, 900],
       'adriano.jpg': [789, 900],
+      'christina.jpg': [647, 809],
+      'willis.jpg': [720, 900],
+      'andrew.jpg': [720, 900],
+      'zibo.jpg': [720, 900],
       'leonardo-story.jpg': [696, 1024]
     };
     doc.querySelectorAll('img').forEach(img => {
@@ -74,6 +78,42 @@ describe('the-team.html markup', () => {
       const [w, h] = dimensions[filename];
       expect(img.getAttribute('width')).toBe(String(w));
       expect(img.getAttribute('height')).toBe(String(h));
+    });
+  });
+
+  it('lists the five core team members with their roles', () => {
+    const cards = doc.querySelectorAll('.team-section:not(.team-section--junior) .team-card');
+    const people = Array.from(cards).map(card => [
+      card.querySelector('.team-card-name').textContent,
+      card.querySelector('.team-card-role').textContent
+    ]);
+    expect(people).toEqual([
+      ['Leonardo Carvalho', 'Founder + President'],
+      ['Ziqi Qin', 'Co-Founder + Vice President'],
+      ['Adriano Carvalho', 'Co-Founder + Secretary'],
+      ['Christina Koyama', 'Treasurer'],
+      ['Willis Hongyuan Liu', 'Art Director']
+    ]);
+  });
+
+  it('lists the junior team under its own labelled section', () => {
+    const section = doc.querySelector('.team-section--junior');
+    const heading = doc.getElementById(section.getAttribute('aria-labelledby'));
+    expect(heading.textContent).toBe('Junior Team');
+    const people = Array.from(section.querySelectorAll('.team-card')).map(card => [
+      card.querySelector('.team-card-name').textContent,
+      card.querySelector('.team-card-role').textContent
+    ]);
+    expect(people).toEqual([
+      ['Andrew Chen', 'President'],
+      ['Zibo Nie', 'Vice President']
+    ]);
+  });
+
+  it('gives every team photo meaningful alt text naming the person', () => {
+    doc.querySelectorAll('.team-card').forEach(card => {
+      const name = card.querySelector('.team-card-name').textContent;
+      expect(card.querySelector('img').getAttribute('alt')).toContain(name);
     });
   });
 });

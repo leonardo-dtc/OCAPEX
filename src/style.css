@@ -996,13 +996,17 @@ section {
   background: var(--cream);
 }
 
+/* Flex rather than grid so a short last row (5 founders, 2 juniors) centers
+   itself under the full rows instead of hugging the left edge. */
 .team-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 2.5rem;
 }
 
 .team-card {
+  flex: 0 1 calc((100% - 5rem) / 3);
   background: var(--white);
   border-radius: 6px;
   overflow: hidden;
@@ -1058,6 +1062,11 @@ section {
   color: var(--brown-800);
 }
 
+/* Members without a public email go straight from name to bio. */
+.team-card-name + .team-card-bio {
+  margin-top: 0.75rem;
+}
+
 /* ---------- Junior team ---------- */
 
 /* Follows the founders grid on the same surface — drop the doubled section
@@ -1067,7 +1076,7 @@ section {
 }
 
 .team-section--junior .section-title {
-  margin-bottom: 1.25rem;
+  margin-bottom: 2.5rem;
 }
 
 .junior-intro {
@@ -1487,9 +1496,12 @@ section {
   }
 
   .team-grid {
-    grid-template-columns: 1fr;
     max-width: 420px;
     margin: 0 auto;
+  }
+
+  .team-card {
+    flex-basis: 100%;
   }
 
   .page-hero-photo {
