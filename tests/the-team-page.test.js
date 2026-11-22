@@ -69,8 +69,10 @@ describe('the-team.html markup', () => {
       'adriano.jpg': [789, 900],
       'christina.jpg': [647, 809],
       'willis.jpg': [720, 900],
+      'abhay.jpg': [720, 900],
       'andrew.jpg': [720, 900],
       'zibo.jpg': [720, 900],
+      'jayden.jpg': [720, 900],
       'leonardo-story.jpg': [696, 1024]
     };
     doc.querySelectorAll('img').forEach(img => {
@@ -81,7 +83,7 @@ describe('the-team.html markup', () => {
     });
   });
 
-  it('lists the five core team members with their roles', () => {
+  it('lists the six core team members with their roles', () => {
     const cards = doc.querySelectorAll('.team-section:not(.team-section--junior) .team-card');
     const people = Array.from(cards).map(card => [
       card.querySelector('.team-card-name').textContent,
@@ -92,7 +94,8 @@ describe('the-team.html markup', () => {
       ['Ziqi Qin', 'Co-Founder + Vice President'],
       ['Adriano Carvalho', 'Co-Founder + Secretary'],
       ['Christina Koyama', 'Treasurer'],
-      ['Willis Hongyuan Liu', 'Art Director']
+      ['Willis Hongyuan Liu', 'Art Director'],
+      ['Abhay Agarwal', 'General Manager']
     ]);
   });
 
@@ -106,8 +109,23 @@ describe('the-team.html markup', () => {
     ]);
     expect(people).toEqual([
       ['Andrew Chen', 'President'],
-      ['Zibo Nie', 'Vice President']
+      ['Zibo Nie', 'Vice President'],
+      ['Jayden Cheng', 'Art Director']
     ]);
+  });
+
+  it("opens Abhay's full profile from his card in a labelled dialog", () => {
+    const trigger = doc.querySelector('[data-modal-target="bioModalAbhay"]');
+    expect(trigger.closest('.team-card').querySelector('.team-card-name').textContent).toBe('Abhay Agarwal');
+    const modal = doc.getElementById('bioModalAbhay');
+    expect(modal.hasAttribute('aria-hidden')).toBe(false);
+    const panel = modal.querySelector('[role="dialog"]');
+    expect(doc.getElementById(panel.getAttribute('aria-labelledby')).textContent).toBe('Abhay Agarwal');
+    expect(modal.querySelector('.bio-modal-close').getAttribute('aria-label')).toBe('Close');
+    const text = modal.querySelector('.bio-modal-text').textContent;
+    expect(text).toContain('Abhay founded Kind Kingdom in 2025');
+    expect(text).toContain('He especially enjoys performing the violin for senior citizens');
+    expect(text.trim().endsWith('Abhay enjoys playing tennis and reading books.')).toBe(true);
   });
 
   it('gives every team photo meaningful alt text naming the person', () => {
