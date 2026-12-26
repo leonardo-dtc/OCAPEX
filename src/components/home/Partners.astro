@@ -1,0 +1,163 @@
+---
+import { Picture } from 'astro:assets';
+import { events } from '../../data/events';
+import { partners } from '../../data/partners';
+import { stats } from '../../data/stats';
+import { venues } from '../../data/venues';
+import { LIVESTREAMS } from '../../data/site';
+import type { PartnerId } from '../../data/types';
+import { pastConfirmed } from '../../lib/archive';
+import { formatDate, siteToday } from '../../lib/dates';
+import { dotLabel, dotMark, dotNote, essayDots, placeLine } from '../../lib/essay';
+import { regionMaps } from '../../lib/map';
+import { eventPhotos } from '../../lib/photos';
+import { resolveStats, statById } from '../../lib/stats';
+
+const today = siteToday();
+const raised = statById(resolveStats(stats, events, partners, today), 'raised2026').display;
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const word = (n: number) => WORDS[n] ?? String(n);
+
+const pastOf = (id: PartnerId) => pastConfirmed(events, today).filter((e) => e.partnerId === id);
+
+// Lead photos favor musicians at work (spec section 12). A missing photo falls back to the
+// partner's first photographed concert, then to no photo at all.
+const LEAD: Record<PartnerId, { eventId: string; index: number; alt: string; position: string }> = {
+  'ann-storck': {
+    eventId: 'ev-ann-storck-center-partnership-concert-july-9-2026',
+    index: 2,
+    alt: 'Four OCAPEX students playing violin, viola and cello for residents at the Ann Storck Center',
+    position: 'pos-high',
+  },
+  imagina: {
+    eventId: 'ev-imagina-childrens-foundation-sound-of-giving-full-benefit-concert-august-8-2026',
+    index: 8,
+    alt: 'OCAPEX violinists and young cellists on stage at the Sound of Giving benefit concert',
+    position: 'pos-center',
+  },
+};
+
+function leadPhoto(id: PartnerId) {
+  const lead = LEAD[id];
+  const chosen = eventPhotos(lead.eventId)[lead.index];
+  if (chosen) return { image: chosen.image, alt: lead.alt, position: lead.position };
+  const fallback = pastOf(id).find((e) => eventPhotos(e.id).length > 0);
+  return fallback ? { image: eventPhotos(fallback.id)[0].image, alt: fallback.title, position: 'pos-center' } : undefined;
+}
+
+// Each partner's dot row: every performance with them (the chart's own dots, oldest first), the next
+// one as a ring. Each dot opens that performance in the Archive.
+const chartDots = essayDots(events, venues, regionMaps(events, venues, today), today);
+const partnerOf = new Map(events.map((e) => [e.id, e.partnerId]));
+const dotsOf = (id: PartnerId) =>
+  chartDots
+    .filter((d) => partnerOf.get(d.id) === id)
+    .map((d) => ({
+      id: d.id,
+      title: d.title,
+      mark: dotMark(d),
+      when: formatDate(d.date),
+      place: placeLine(d),
+      note: dotNote(d).toLowerCase(),
+      label: dotLabel(d),
+    }));
+
+const ann = partners.find((p) => p.id === 'ann-storck')!;
+const imagina = partners.find((p) => p.id === 'imagina')!;
+const benefits2026 = pastOf('imagina').filter((e) => e.date.startsWith('2026') && (e.raised ?? 0) > 0).length;
+
+const cards = [
+  {
+    partner: ann,
+    photo: leadPhoto('ann-storck'),
+    story: 'Recurring concerts for residents who rarely get visitors. Our students create unique programs designed for an interactive environment and come back frequently.',
+    dots: dotsOf('ann-storck'),
+  },
+  {
+    partner: imagina,
+    photo: leadPhoto('imagina'),
+    story: `We have raised ${raised} in 2026 across ${word(benefits2026)} benefit ${benefits2026 === 1 ? 'concert' : 'concerts'}, with `,
+    link: { href: LIVESTREAMS, text: 'livestreams on YouTube' },
+    after: ' to the children in León. Imagina uses the funds for education and the arts for those children in León, Mexico.',
+    dots: dotsOf('imagina'),
+  },
+];
+---
+<section class="partners section screen" data-section="partners" aria-labelledby="partners-title">
+  <div class="container">
+    <h2 id="partners-title" class="partners__title">Our partners</h2>
+    <ul class="partners__list" role="list">
+      {cards.map(({ partner, photo, story, link, after, dots }, i) => (
+        <li class="partner" data-partner={partner.id}>
+          {photo && (
+            <figure class:list={['print', i % 2 === 1 ? 'print--tilt-r' : 'print--tilt', 'partner__photo', photo.position]}>
+              <Picture
+                src={photo.image}
+                alt={photo.alt}
+                formats={['avif', 'webp']}
+                fallbackFormat="webp"
+                widths={[480, 800, 1200]}
+                sizes="(min-width: 50rem) 34rem, 100vw"
+                loading="lazy"
+                decoding="async"
+              />
+            </figure>
+          )}
+          <div class="partner__text">
+            <h3>{partner.name}</h3>
+            <p class="partner__place">{partner.place}. Since {partner.since}.</p>
+            <p class="partner__story">{story}{link && <a href={link.href} rel="noopener noreferrer" target="_blank">{link.text}</a>}{after}</p>
+            {dots.length > 0 && (
+              <div class="partner__dots">
+                <ul class="partner__row" role="list" aria-label={`Our performances with ${partner.name}`}>
+                  {dots.map((d) => (
+                    <li>
+                      <a
+                        class:list={['dot-btn', d.mark]}
+                        href={`/archive.html#${d.id}`}
+                        data-when={d.when}
+                        data-title={d.title}
+                        data-place={d.place}
+                        data-note={d.note}
+                        aria-label={d.label}
+                      ><i></i></a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <p class="partner__links">
+              <a href={`/impact.html#${partner.id}`}>The full story</a>
+              {/* Giving lives on the Imagina story, not in the header (spec section 2). */}
+              {partner.id === 'imagina' && partner.givingUrl && (
+                <a href={partner.givingUrl} rel="noopener noreferrer" target="_blank">Support Imagina</a>
+              )}
+            </p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<script>
+  import { initDotTips } from '../../scripts/dots';
+  if (document.querySelector('.partner__row .dot-btn')) initDotTips(document);
+</script>
+
+<style>
+  .partners__title { margin-bottom: clamp(1.5rem, 4svh, 2.75rem); }
+  /* Side by side, so both are seen at once; the photo takes a third of the window's height. */
+  .partners__list { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(3rem, 6vw, 5.5rem); grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 50rem) { .partners__list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .partner__photo { width: min(100%, 56svh); min-width: min(100%, 16rem); margin: 0 0 clamp(1.1rem, 3svh, 1.75rem); }
+  .partner__photo :global(img) { aspect-ratio: 16 / 9; object-fit: cover; }
+  .pos-high :global(img) { object-position: 50% 28%; }
+  .pos-center :global(img) { object-position: 50% 50%; }
+  .partner h3 { font-size: clamp(1.2rem, min(1.7vw, 2.9svh), 1.5rem); margin-bottom: 0.25rem; }
+  .partner__place { margin: 0 0 0.6rem; font-weight: 600; color: var(--umber); }
+  .partner__story { margin: 0 0 0.75rem; max-width: 32em; font-weight: 500; line-height: 1.45; }
+    .partner__dots { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 0.9rem; }
+  .partner__row { --d: 1.375rem; display: flex; gap: 0.5rem; list-style: none; margin: 0; padding: 0; }
+  .partner__links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; margin: 0.9rem 0 0; }
+</style>

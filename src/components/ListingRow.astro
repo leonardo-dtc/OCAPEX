@@ -1,0 +1,64 @@
+---
+interface Props {
+  title: string;
+  href?: string;
+  meta?: string;
+  date: string;
+}
+const { title, href, meta, date } = Astro.props;
+---
+<div class="row">
+  <span class="title">
+    {href ? <a href={href}>{title}</a> : title}
+    {meta && <span class="meta">{meta}</span>}
+    <slot />
+  </span>
+  <span class="date">{date}</span>
+</div>
+
+<style>
+  .row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.4rem 1.5rem;
+    padding-block: 0.8rem;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .title {
+    font-weight: 700;
+    font-size: 1.0625rem;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  /* A list of links: a thin pencil line at rest says each title is a link; the highlighter fills it
+     on hover, so the list is not striped with wash at rest. */
+  .title a {
+    color: var(--ink);
+    font-weight: inherit;
+    --line: 2px;
+    --rest: 0px;
+  }
+  .meta {
+    display: block;
+    margin-top: 0.15rem;
+    font-weight: 400;
+    font-size: var(--step-small);
+    letter-spacing: 0;
+    color: var(--umber);
+  }
+  .date {
+    flex: none;
+    font-weight: 600;
+    font-size: var(--step-small);
+    font-variant-numeric: tabular-nums;
+    color: var(--umber);
+    white-space: nowrap;
+  }
+  @media (max-width: 30rem) {
+    .row { flex-wrap: wrap; }
+    .title { flex: 1 1 100%; }
+  }
+</style>

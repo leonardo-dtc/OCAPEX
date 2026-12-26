@@ -1,0 +1,25 @@
+---
+/** A row that scrolls sideways, with arrows and a track once it is wider than the page (scripts/shelf.ts). The slot is its <li>s. */
+interface Props {
+  /** What is on the shelf, for screen readers. */
+  label: string;
+  class?: string;
+}
+const { label, class: cls } = Astro.props;
+---
+<div class:list={['shelf', cls]} data-shelf>
+  <ul class="shelf__row" data-row role="list" aria-label={label} tabindex="0"><slot /></ul>
+  <div class="shelf__foot">
+    <span class="shelf__track" data-track aria-hidden="true"></span>
+    <div class="shelf__btns">
+      <button type="button" class="round-btn" data-prev>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="line" d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+        <span class="sr-only">Back</span>
+      </button>
+      <button type="button" class="round-btn" data-next>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="line" d="M9.5 5.5 16 12l-6.5 6.5" /></svg>
+        <span class="sr-only">More</span>
+      </button>
+    </div>
+  </div>
+</div>

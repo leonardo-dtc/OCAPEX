@@ -1,0 +1,333 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import CopyButton from '../components/CopyButton.astro';
+import Lightbox from '../components/Lightbox.astro';
+import ListingRow from '../components/ListingRow.astro';
+import PartnerChapter from '../components/PartnerChapter.astro';
+import PlacesMap from '../components/PlacesMap.astro';
+import PrintFan from '../components/PrintFan.astro';
+import TabPanel from '../components/TabPanel.astro';
+import Tabs from '../components/Tabs.astro';
+import Numbers from '../components/home/Numbers.astro';
+import { decisions } from '../data/decisions';
+import { events } from '../data/events';
+import { partners } from '../data/partners';
+import { LEGAL_NAME } from '../data/site';
+import { stats } from '../data/stats';
+import { venues } from '../data/venues';
+import { pastConfirmed } from '../lib/archive';
+import { totals } from '../lib/chapters';
+import { formatDate, siteToday } from '../lib/dates';
+import { placePanels, placesLead } from '../lib/map';
+import { eventPhotos, photo } from '../lib/photos';
+import { resolveStats, statById, type ResolvedStat } from '../lib/stats';
+
+const today = siteToday();
+const resolved = resolveStats(stats, events, partners, today);
+const raised = statById(resolved, 'raised2026');
+const reached = statById(resolved, 'reached');
+const and = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
+
+// Money raised in 2026 and the partners it was raised for, from the events themselves.
+const raisedEvents = pastConfirmed(events, today).filter((e) => e.date.startsWith('2026') && (e.raised ?? 0) > 0);
+const raisedFor = partners.filter((p) => raisedEvents.some((e) => e.partnerId === p.id));
+const raisedFilter = raisedFor.length === 1 ? `?partner=${raisedFor[0].id}` : '?year=2026';
+
+/* ---- How we count: the declared figures share one date, said once ---- */
+const declared = resolved.filter((s) => !s.derivedFrom || s.derivedFrom === 'performances');
+const declaredAsOf = declared[0].asOf;
+if (declared.some((s) => s.asOf !== declaredAsOf)) throw new Error('Impact: the declared figures no longer share one date; rewrite How we count');
+const label = (s: ResolvedStat) => s.label.charAt(0).toUpperCase() + s.label.slice(1);
+
+/** Derived figures link to the Archive with the count behind them. */
+function archiveLink(s: ResolvedStat): { href: string; label: string } | undefined {
+  if (!s.derivedFrom) return undefined;
+  if (s.derivedFrom === 'raised2026') {
+    const n = raisedEvents.length;
+    return { href: `/archive.html${raisedFilter}`, label: `From ${n} benefit ${n === 1 ? 'concert' : 'concerts'} in the Archive` };
+  }
+  const what = s.derivedFrom === 'performances' ? 'listed in the Archive' : 'in the Archive';
+  return { href: '/archive.html', label: `${s.derivedCount} ${what}` };
+}
+
+/* ---- Where we play ---- */
+const { places, states } = totals(events, venues, today);
+const returning = placePanels(events, venues, today).flatMap((p) => p.places).filter((p) => p.count >= 3).length;
+
+// Partner chapters: each partner's concerts, without past tentative events (R40).
+const partnerChapters = partners.map((partner) => ({
+  partner,
+  events: events.filter((e) => e.partnerId === partner.id && !(e.status === 'tentative' && e.date < today)),
+}));
+
+/* ---- Where the money goes: each benefit concert of the year as its ticket ---- */
+const TICKET_PHOTO: Record<string, string> = {
+  'lynn-university': 'gallery/imagina-childrens-foundation-notes-for-tomorrow-full-benefit-concert/6.jpg',
+  'taft-street-baptist-church': 'gallery/imagina-childrens-foundation-sound-of-giving-full-benefit-concert/9.jpg',
+};
+const TICKET_ALT: Record<string, string> = {
+  'lynn-university': 'Six string players perform on a wood paneled stage.',
+  'taft-street-baptist-church': 'Students play violins and cellos on a church stage.',
+};
+const tickets = [...raisedEvents]
+  .sort((a, b) => (a.date < b.date ? -1 : 1))
+  .map((e) => {
+    const venue = venues.find((v) => v.id === e.venueId)!;
+    const file = TICKET_PHOTO[e.venueId];
+    return {
+      id: e.id,
+      title: e.title.replace(/^Imagina Children[’']s Foundation /, '').replace(/ Full Benefit Concert$/, ''),
+      date: formatDate(e.date),
+      place: `${venue.name}, ${venue.city}`,
+      raised: `$${e.raised!.toLocaleString('en-US')}+`,
+      image: file ? photo(file) : eventPhotos(e.id)[0]?.image,
+      alt: TICKET_ALT[e.venueId] ?? e.title,
+    };
+  });
+// What Imagina says it funds (its description in partners.ts), a drawing for each.
+const FUNDS = [
+  { name: 'Classrooms for young children', d: 'M3.5 20.5v-8.6L12 6l8.5 5.9v8.6zM9.6 20.5v-5.2h4.8v5.2M12 6V2.8h4.2v2.4H12' },
+  { name: 'Two libraries', d: 'M4 4.5h4.4v15H4zM8.4 4.5h4.4v15H8.4zM13.6 6.1l4.1-1.3 4.3 13.9-4.1 1.3zM4 8.3h8.8' },
+  { name: 'A technology and robotics center', d: 'M5 9h14v10.5H5zM12 9V5.6M12 5.6a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6M9.3 13.2v1.4M14.7 13.2v1.4M2.6 12.6v3.6M21.4 12.6v3.6' },
+  { name: 'An orchestra and choirs', d: 'M9 17.6V5.4l10.5-2.2v12.2M9 17.6a2.6 2.4 0 1 1-5.2 0 2.6 2.4 0 0 1 5.2 0M19.5 15.4a2.6 2.4 0 1 1-5.2 0 2.6 2.4 0 0 1 5.2 0M9 9l10.5-2.2' },
+];
+
+const { ein } = decisions;
+---
+<Base
+  title="Impact | OCAPEX"
+  description="OCAPEX's numbers and how we count them, the places we play in South Florida and Massachusetts, our two partners in full, and where the money goes."
+  current="/impact.html"
+>
+  <section class="section screen page-head impact-head" aria-labelledby="impact-title">
+    <div class="container page-head__grid">
+      <div>
+        <h1 id="impact-title">Our impact</h1>
+        <p class="lead">
+          Since 2022, our students have reached more than {reached.value.toLocaleString('en-US')} community members in Florida and Massachusetts through music. Here are our statistics, locations, and partners, and where the money we raise goes.
+        </p>
+      </div>
+      <PrintFan
+        photos={[
+          { file: 'gallery/brookdale-palm-beach-gardens-concert/4.jpg', alt: 'Rows of residents listen to student musicians in a tall lobby with wide windows.' },
+          { file: 'gallery/cleveland-clinic-weston-hospital-concert/5.jpg', alt: 'Four students play violins, viola and cello in front of a blue mural in a hospital lobby.' },
+          { file: 'gallery/aston-gardens-at-parkland-commons-christmas-concert-2026/3.jpg', alt: 'A student talks with two residents holding their concert programs.', focus: 'high' },
+        ]}
+      />
+    </div>
+  </section>
+
+  <Numbers id="numbers" />
+
+  <section id="how-we-count" class="section screen how" aria-labelledby="how-title">
+    <div class="container how__grid">
+      <div class="how__head">
+        <h2 id="how-title">How we count</h2>
+        <p>The figures we declare are as of {formatDate(declaredAsOf)}, as the website is updated by student musicians who are busy with many other events besides only OCAPEX.</p>
+      </div>
+      <ol class="how__list" role="list">
+        {resolved.map((s) => {
+          const link = archiveLink(s);
+          return (
+            <li class="count-row" data-count-row={s.id}>
+              <b class="count-row__n">{s.display}</b>
+              <div class="count-row__text">
+                <p class="count-row__what">{label(s)}</p>
+                {link && <p class="count-row__meta"><a href={link.href}>{link.label}</a></p>}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  </section>
+
+  <section id="places" class="section screen" aria-labelledby="places-title">
+    <div class="container">
+      <header class="sec-head">
+        <h2 id="places-title">Where we play</h2>
+        <p class="lead">
+          {placesLead({ places, states, returning })}
+        </p>
+      </header>
+      <PlacesMap events={events} venues={venues} />
+    </div>
+  </section>
+
+  <section id="partners" class="section screen partners" aria-labelledby="partners-title">
+    <div class="container">
+      <Tabs id="partner-tabs" label="Partner" items={partners.map((p) => ({ id: p.id, label: p.name, short: p.short }))} stack class="partner-tabs">
+        <header slot="before" class="sec-head">
+          <h2 id="partners-title">Our partners</h2>
+          <p class="lead">
+            The Ann Storck Center and Imagina Children’s Foundation are now standing partners, hosting our students for recurring performances and opening their own events to our ensembles. Through these partnerships, we create a symbiotic relationship that helps both OCAPEX and our partners; our students gain valuable leadership experience from the performances and our audiences partake in the joy of music.
+          </p>
+        </header>
+        {partnerChapters.map(({ partner, events: mine }) => (
+          <TabPanel tabs="partner-tabs" id={partner.id}><PartnerChapter partner={partner} events={mine} /></TabPanel>
+        ))}
+      </Tabs>
+    </div>
+  </section>
+
+  <section id="transparency" class="section screen transparency" aria-labelledby="transparency-title">
+    <div class="container money">
+      <div class="money__words">
+        <h2 id="transparency-title">Where the money goes</h2>
+        <p class="money__say">
+          OCAPEX only raises money for its partners and charitable causes.
+          {raisedFor.length > 0 && (
+            <> The <b class="money__sum" data-count>{raised.display}</b> raised in 2026 came from benefit concerts for {and(raisedFor.map((p) => p.name))}.</>
+          )}
+        </p>
+        <div class="money__legal">
+          <p>OCAPEX is a <span class="nb">501(c)(3)</span> nonprofit organization led by students. Its legal name is <strong>{LEGAL_NAME}</strong></p>
+          <p class="money__ein">
+            <span>EIN <strong>{ein}</strong></span>
+            <CopyButton value={ein}>Copy EIN</CopyButton>
+            <a href="https://www.irs.gov/charities-non-profits/tax-exempt-organization-search" target="_blank" rel="noopener noreferrer">Look us up with the IRS</a>
+          </p>
+        </div>
+      </div>
+
+      {tickets.length > 0 && (
+        <div class="money__path">
+          <ul class="tickets" role="list" aria-label="Benefit concerts in 2026">
+            {tickets.map((t) => (
+              <li>
+                <a class="ticket" href={`/archive.html#${t.id}`} data-ticket={t.id}>
+                  <span class="ticket__main">
+                    {t.image && <Image class="ticket__photo" src={t.image} alt={t.alt} widths={[200, 400]} sizes="11rem" loading="lazy" decoding="async" />}
+                    <span class="ticket__words">
+                      <span class="ticket__date hand">{t.date}</span>{' '}
+                      <strong class="ticket__title">{t.title}</strong>{' '}
+                      <span class="ticket__place">{t.place}</span>
+                    </span>
+                  </span>{' '}
+                  <span class="ticket__stub"><b class="ticket__sum">{t.raised}</b> raised</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          {raisedFor.some((p) => p.id === 'imagina') && (
+            <div class="funds">
+              <p class="funds__say"><strong>Imagina</strong> funds education and the arts for about 1,275 children a year in León, Mexico. <a href="#imagina">More about Imagina</a></p>
+              <ul class="funds__list" role="list">
+                {FUNDS.map((f) => (
+                  <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={f.d} /></svg>{f.name}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  </section>
+
+  <Lightbox slot="overlay" />
+</Base>
+
+<style>
+  .how__grid { display: grid; gap: 1.75rem clamp(1.75rem, 5vw, 4.5rem); grid-template-columns: minmax(0, 1fr); align-items: center; }
+  @media (min-width: 50rem) {
+    .how__grid { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+  }
+  .how__head h2 { margin-bottom: 0.9rem; }
+  .how__head p { max-width: 32em; }
+  .how__head p:last-child { margin-bottom: 0; color: var(--umber); }
+  .how__list { list-style: none; margin: 0; padding: 0; }
+  @media (min-width: 70rem) { .how__list { columns: 2; column-gap: 2.5rem; } }
+  .count-row { display: grid; grid-template-columns: 7.4rem minmax(0, 1fr); gap: 0 0.75rem; align-items: baseline; padding: clamp(0.6rem, 1.9svh, 1rem) 0; break-inside: avoid; }
+  .count-row__n { font-weight: 800; font-size: 1.35rem; line-height: 1.2; letter-spacing: -0.02em; color: var(--varnish); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .count-row__what { margin: 0; font-weight: 700; }
+  .count-row__meta { margin: 0.15rem 0 0; font-size: var(--step-small); color: var(--umber); }
+  .count-row__meta a { color: var(--ink); }
+  @media (max-width: 30rem) {
+    .count-row { grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0 0.9rem; }
+    .count-row__n { font-size: 1.25rem; }
+  }
+
+
+  .partners .sec-head { max-width: none; margin: 0; }
+  /* The heading over the tabs at the left, the words about both partners beside them, in the same two
+     columns as the partner below. */
+  @media (min-width: 56rem) {
+    .partners :global(.tabs__bar) { display: grid; grid-template-columns: minmax(max-content, 5fr) minmax(0, 6fr); gap: 0.6rem clamp(1.5rem, 4vw, 4.5rem); }
+    .partners { --tabs-top: 10rem; }
+    .partners .sec-head { display: contents; }
+    .partners .sec-head h2 { grid-area: 1 / 1; margin: 0; }
+    .partners .sec-head .lead { grid-area: 1 / 2 / span 2; max-width: none; font-size: 1rem; line-height: 1.45; }
+    .partners :global(.tabs__scroll) { grid-area: 2 / 1; }
+  }
+  #places .sec-head { max-width: none; margin-bottom: clamp(0.75rem, 2.4svh, 1.5rem); }
+
+  /* What we say at the left; at the right the year's benefit concerts as their tickets, then what the
+     money helps with. */
+  .money { display: grid; gap: clamp(2rem, 5vw, 4.5rem); grid-template-columns: minmax(0, 1fr); align-items: center; }
+  @media (min-width: 60rem) { .money { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } }
+  .money__words h2 { margin-bottom: 0.6em; }
+  .money__say { margin: 0; font-size: var(--step-big); font-weight: 600; line-height: 1.36; letter-spacing: -0.015em; text-wrap: pretty; }
+  .money__sum { font-weight: 800; color: var(--varnish); }
+  .money__legal { margin-top: clamp(1.25rem, 4svh, 2.25rem); }
+  .money__legal p { margin: 0; max-width: 34em; font-size: 1.0625rem; line-height: 1.5; }
+  .money__legal .money__ein { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 0.75rem; }
+
+  .tickets { display: grid; gap: clamp(0.7rem, 2svh, 1.1rem); margin: 0; padding: 0; list-style: none; }
+  .tickets li:nth-child(odd) { margin-right: clamp(0rem, 3vw, 2.5rem); }
+  .tickets li:nth-child(even) { margin-left: clamp(0rem, 3vw, 2.5rem); }
+  /* A ticket is two pieces of paper with a bite out of each corner where they meet; point at it and
+     the stub starts to tear away. */
+  .ticket { --bite: 0.6rem; display: grid; grid-template-columns: minmax(0, 1fr) 8.6rem; color: var(--ink); text-decoration: none; filter: drop-shadow(0 1px 0 rgb(43 30 20 / 0.1)) drop-shadow(0 10px 18px rgb(43 30 20 / 0.14)); transition: transform 0.3s var(--ease-out); }
+  .ticket__main, .ticket__stub { background: var(--print-white); }
+  .ticket__main {
+    display: grid;
+    grid-template-columns: clamp(6.5rem, 21svh, 10.5rem) minmax(0, 1fr);
+    align-items: center;
+    gap: 1.1rem;
+    padding: 0.55rem;
+    border-radius: 0.9rem 0 0 0.9rem;
+    -webkit-mask: radial-gradient(circle at 100% 0, transparent var(--bite), #000 calc(var(--bite) + 0.5px)) 0 0 / 100% 51% no-repeat, radial-gradient(circle at 100% 100%, transparent var(--bite), #000 calc(var(--bite) + 0.5px)) 0 100% / 100% 51% no-repeat;
+    mask: radial-gradient(circle at 100% 0, transparent var(--bite), #000 calc(var(--bite) + 0.5px)) 0 0 / 100% 51% no-repeat, radial-gradient(circle at 100% 100%, transparent var(--bite), #000 calc(var(--bite) + 0.5px)) 0 100% / 100% 51% no-repeat;
+  }
+  .ticket :global(.ticket__photo) { display: block; width: 100%; height: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 0.5rem; }
+  .ticket__words { display: grid; gap: 0.1rem; padding-right: 0.75rem; }
+  .ticket__date { font-size: 1.15rem; }
+  .ticket__title { font-size: clamp(1.15rem, min(1.6vw, 2.8svh), 1.4rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; }
+  .ticket__place { font-size: var(--step-small); line-height: 1.35; color: var(--umber); }
+  .ticket__stub {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    padding: 0.5rem;
+    border-radius: 0 0.9rem 0.9rem 0;
+    font-size: var(--step-small);
+    color: var(--umber);
+    background: linear-gradient(rgb(43 30 20 / 0.28) 50%, transparent 0) 0 50% / 1.5px 0.5rem repeat-y, var(--print-white);
+    -webkit-mask: radial-gradient(circle at 0 0, transparent var(--bite), #000 calc(var(--bite) + 0.5px)) 0 0 / 100% 51% no-repeat, radial-gradient(circle at 0 100%, transparent var(--bite), #000 calc(var(--bite) + 0.5px)) 0 100% / 100% 51% no-repeat;
+    mask: radial-gradient(circle at 0 0, transparent var(--bite), #000 calc(var(--bite) + 0.5px)) 0 0 / 100% 51% no-repeat, radial-gradient(circle at 0 100%, transparent var(--bite), #000 calc(var(--bite) + 0.5px)) 0 100% / 100% 51% no-repeat;
+    transform-origin: 0 100%;
+    transition: transform 0.4s var(--ease-pop);
+  }
+  .ticket__sum { font-size: clamp(1.4rem, 2.1vw, 1.75rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; color: var(--varnish); font-variant-numeric: tabular-nums; }
+  @media (hover: hover) {
+    .ticket:hover { transform: translateY(-3px) rotate(-0.4deg); }
+    .ticket:hover .ticket__stub { transform: translateX(0.4rem) rotate(4deg); }
+  }
+  .ticket:focus-visible .ticket__stub { transform: translateX(0.4rem) rotate(4deg); }
+  .ticket:active { transform: scale(0.99); }
+  @media (prefers-reduced-motion: reduce) { .ticket, .ticket .ticket__stub { transform: none !important; } }
+
+  .funds { margin-top: clamp(1rem, 3.2svh, 1.9rem); padding: clamp(1rem, 2.8svh, 1.5rem) clamp(1.1rem, 2vw, 1.6rem); border-radius: var(--round); background: var(--tile); }
+  .funds__say { margin: 0 0 clamp(0.7rem, 2svh, 1.1rem); font-size: 1.0625rem; line-height: 1.45; }
+  .funds__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem 1rem; margin: 0; padding: 0; list-style: none; font-size: var(--step-small); font-weight: 600; line-height: 1.25; }
+  @media (min-width: 40rem) { .funds__list { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .funds__list svg { display: block; width: 1.9rem; height: 1.9rem; margin-bottom: 0.35rem; fill: none; stroke: var(--varnish); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  @media (max-width: 29.99rem) {
+    .tickets li:nth-child(n) { margin-inline: 0; }
+    .ticket { grid-template-columns: minmax(0, 1fr) 5.9rem; }
+    .ticket__main { grid-template-columns: 5rem minmax(0, 1fr); gap: 0.75rem; }
+    .ticket :global(.ticket__photo) { aspect-ratio: 1; }
+    .ticket__sum { font-size: 1.2rem; }
+  }
+</style>

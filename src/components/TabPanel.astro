@@ -1,0 +1,10 @@
+---
+/** One panel of a Tabs set: `tabs` is the set's id, `id` the item's. */
+import type { HTMLAttributes } from 'astro/types';
+interface Props extends HTMLAttributes<'div'> {
+  tabs: string;
+  id: string;
+}
+const { tabs, id, class: cls, ...rest } = Astro.props;
+---
+<div {...rest} id={id} class:list={['tabs__panel', cls]} role="tabpanel" aria-labelledby={`${tabs}-tab-${id}`}><slot /></div>

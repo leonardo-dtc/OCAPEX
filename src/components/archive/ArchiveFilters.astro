@@ -1,0 +1,64 @@
+---
+interface Option { value: string; label: string }
+interface Props {
+  chapters: Option[];
+  years: Option[];
+  types: Option[];
+  partners: Option[];
+  venues: Option[];
+}
+const { chapters, years, types, partners, venues } = Astro.props;
+// The query keys stay as they were (?venue=, ?type=) so old links keep their filter.
+const fields = [
+  { id: 'chapter', label: 'Chapter', options: chapters },
+  { id: 'year', label: 'Year', options: years },
+  { id: 'type', label: 'Type', options: types },
+  { id: 'partner', label: 'Partner', options: partners },
+  { id: 'venue', label: 'Place', options: venues },
+];
+---
+<form class="filters" id="archive-filters" data-archive-filters hidden aria-label="Filter the list">
+  {fields.map((f) => (
+    <label class:list={['field', `field--${f.id}`]}>
+      <span class="field__label">{f.label}</span>
+      <select id={`filter-${f.id}`} name={f.id}>
+        <option value="">All</option>
+        {f.options.map((o) => <option value={o.value}>{o.label}</option>)}
+      </select>
+    </label>
+  ))}
+  <button type="reset" class="clear">Clear filters</button>
+</form>
+
+<style>
+  .filters { display: flex; flex-wrap: wrap; gap: 0.85rem 1rem; align-items: flex-end; }
+  .filters[hidden] { display: none; }
+  .field { display: grid; gap: 0.3rem; min-width: 0; flex: 1 1 9.5rem; }
+  .field--venue { flex-basis: 13rem; }
+  /* Wide enough for "Notes of Giving (Groton, MA)" whole. */
+  .field--chapter { flex-basis: 16.5rem; }
+  .field__label { font-weight: 700; font-size: var(--step-small); color: var(--umber); }
+  .field select, .field :global(.pick) { width: 100%; }
+  .clear {
+    flex: none;
+    min-height: 2.75rem;
+    padding: 0 0.25rem;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--step-small);
+    font-weight: 700;
+    cursor: pointer;
+    background-image: linear-gradient(var(--rosin), var(--rosin)), linear-gradient(var(--wash), var(--wash));
+    background-repeat: no-repeat;
+    background-position: 0 72%, 0 72%;
+    background-size: 100% 3px, 100% 0;
+    transition: background-size 0.2s var(--ease-out), transform 0.18s var(--ease-pop), opacity 0.18s;
+  }
+  @media (hover: hover) { .clear:hover { background-size: 100% 3px, 100% 1.4em; } }
+  .clear:focus-visible { background-size: 100% 3px, 100% 1.4em; }
+  .clear:active { transform: scale(0.96); }
+  /* With no filter chosen there is nothing to clear. */
+  .clear[aria-disabled='true'] { opacity: 0.45; pointer-events: none; }
+</style>

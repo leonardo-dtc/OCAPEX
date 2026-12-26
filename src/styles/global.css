@@ -1,0 +1,381 @@
+@import './tokens.css';
+@import './controls.css';
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scroll-behavior: auto;
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header-h) + 1rem);
+}
+/* The trip a link to the same page takes (scripts/jump.ts). */
+html[data-gliding] { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--step-body);
+  font-weight: 400;
+  line-height: 1.55;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: rgb(140 47 35 / 0.14);
+  accent-color: var(--varnish);
+}
+/* Selected words take the highlighter, as marked phrases do. */
+::selection { background: var(--wash); color: var(--ink); }
+.on-ink ::selection { background: var(--spotlight); }
+
+/* From page to page: a short fade, the header holding still. Browsers without it just change page. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.22s; }
+}
+
+/* Headings: Golos Text at 800, a little tight, sentence case. */
+h1, h2, h3, h4 {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  margin: 0 0 0.5em;
+  text-wrap: balance;
+}
+h1 { font-size: var(--step-display); line-height: 1.08; letter-spacing: -0.03em; }
+h2 { font-size: var(--step-h2); }
+h3 { font-size: var(--step-h3); line-height: 1.2; letter-spacing: -0.02em; }
+h4 { font-size: 1.125rem; font-weight: 800; line-height: 1.25; letter-spacing: -0.015em; }
+
+p { margin: 0 0 1em; }
+p, li, blockquote { text-wrap: pretty; }
+strong, b { font-weight: 700; }
+.lead { font-size: var(--step-lead); line-height: 1.45; }
+/* Kept on one line: 501(c)(3), a chapter with its year. */
+.nb { white-space: nowrap; }
+
+/* Text links: a pencil (rosin) underline that fills with the highlighter (wash) on hover. Every
+   unclassed link in the page body gets it; anything else opts in with .link-hl. A page may thin the
+   line (--line) or leave the highlighter out at rest (--rest: 0px), but never sets background-size
+   itself: only then does every underline rise on hover (kit.test.ts checks). */
+a { color: inherit; }
+.link-hl,
+main a:where(:not([class])) {
+  --line: 3px;
+  --rest: 0.2em;
+  font-weight: 600;
+  text-decoration: none;
+  background-image: linear-gradient(var(--rosin), var(--rosin)), linear-gradient(var(--wash), var(--wash));
+  background-repeat: no-repeat;
+  background-position: 0 100%, 0 100%;
+  background-size: 100% var(--line), 100% var(--rise, var(--rest));
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  border-radius: 2px;
+  transition: background-size 0.2s var(--ease-out);
+}
+.link-hl:hover, .link-hl:focus-visible,
+main a:where(:not([class])):hover, main a:where(:not([class])):focus-visible {
+  --rise: 100%;
+}
+.link-hl:active, main a:where(:not([class])):active {
+  background-image: linear-gradient(var(--varnish), var(--varnish)), linear-gradient(var(--wash), var(--wash));
+}
+
+/* On the ink band inside the page body the pencil underline is spotlight and the highlighter is
+   spotlight thinned with ink (--lit), so house-text stays above 4.5:1 on hover and press. */
+.on-ink .link-hl,
+main .on-ink a:where(:not([class])) {
+  --lit: color-mix(in srgb, var(--spotlight) 22%, var(--ink));
+  color: var(--house-text);
+  background-image: linear-gradient(var(--spotlight), var(--spotlight)), linear-gradient(var(--lit), var(--lit));
+}
+.on-ink .link-hl:active, main .on-ink a:where(:not([class])):active {
+  background-image: linear-gradient(var(--house-text), var(--house-text)), linear-gradient(var(--lit), var(--lit));
+}
+
+/* Focus: a 2px ink ring with a paper gap on light grounds; spotlight on the ink band. */
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px var(--paper); }
+.on-ink :focus-visible { outline-color: var(--spotlight); box-shadow: 0 0 0 2px var(--ink); }
+
+img { max-width: 100%; height: auto; }
+/* A shelf reaches the window's edges, a scroll bar's width past them where there is one. */
+main { overflow-x: clip; }
+
+.container { width: min(100% - 2 * var(--gutter), var(--wrap)); margin-inline: auto; }
+.section { padding-block: var(--space-section); }
+/* A page's sections change color in turn, paper then deep paper, counted here so that two neighbors
+   never match and nothing needs a line between them. --ground is the color a section stands on;
+   --tile is the other one, for whatever is set off from it (a question, a map's land, a highlight). */
+:where(main) { --ground: var(--paper); --tile: var(--paper-deep); }
+:where(main > section) { --ground: var(--paper); --tile: var(--paper-deep); background: var(--ground); }
+:where(main > section:nth-of-type(even)) { --ground: var(--paper-deep); --tile: var(--paper); }
+/* The one dark band. */
+.on-ink { background: var(--ink); color: var(--house-text); }
+
+/* On a computer a section has the screen to itself: at least as tall as the window under the header,
+   its contents in the middle, and sized (the type and the photos follow the window's height too) so
+   that it all shows at once. */
+@media (min-width: 56rem) and (orientation: landscape) {
+  .screen { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; min-height: var(--screen); }
+  .section.screen { padding-block: clamp(1.75rem, 5.5svh, 4.5rem); }
+}
+/* A page's opening: the title and its lead, left aligned. */
+.page-head h1 { max-width: 15ch; margin-bottom: clamp(1rem, 2.8svh, 1.75rem); }
+.page-head .lead { max-width: 36em; margin: 0; }
+/* The words at the left, prints or a list at the right. */
+.page-head__grid { display: grid; gap: clamp(2rem, 5vw, 4.5rem); grid-template-columns: minmax(0, 1fr); align-items: center; }
+@media (min-width: 56rem) { .page-head__grid { grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); } }
+/* A section's heading and the sentence under it. */
+.sec-head { max-width: 46rem; margin-bottom: clamp(1.25rem, min(5vw, 4svh), 3.5rem); }
+.sec-head h2 { margin-bottom: 0.75rem; }
+.sec-head p { margin: 0; }
+/* Questions and answers: each question a short heading over its answer, on a tile of its own. */
+.faq-list { display: grid; gap: clamp(0.75rem, 1.6vw, 1.15rem); grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+/* Four go two and two, never three and one. */
+@media (min-width: 50rem) { .faq-list:has(> div:nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.faq-list > div { padding: clamp(1.1rem, 3svh, 1.6rem) clamp(1.1rem, 2vw, 1.6rem); border-radius: var(--round); background: var(--tile); }
+.faq-list h3 { margin-bottom: 0.4rem; font-size: var(--step-h4); font-weight: 800; line-height: 1.25; letter-spacing: -0.015em; }
+.faq-list p { margin: 0; max-width: 34em; }
+
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: 0.75rem;
+  z-index: 100;
+  padding: 0.6rem 1.1rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus { transform: none; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- controls ---------- */
+/* Buttons lift on hover and press down on click. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  padding: 0.72em 1.3em;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 1.05rem;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.18s, color 0.18s, border-color 0.18s, transform 0.18s var(--ease-pop);
+}
+.btn:focus-visible { outline-offset: 3px; }
+.btn--sm { font-size: 0.95rem; padding: 0.55em 1.05em; }
+.btn--primary { background: var(--varnish); border-color: var(--varnish); color: var(--paper); }
+.btn--primary[aria-current='page'] { background: var(--varnish-deep); border-color: var(--varnish-deep); }
+.btn--outline[aria-current='page'] { background: var(--ink); color: var(--paper); }
+/* A button that reads as a strong text link: the highlighter, no frame. */
+.btn--text {
+  padding: 0.15em 0.1em;
+  border: 0;
+  border-radius: 2px;
+  background-image: linear-gradient(var(--rosin), var(--rosin)), linear-gradient(var(--wash), var(--wash));
+  background-repeat: no-repeat;
+  background-position: 0 100%, 0 100%;
+  background-size: 100% 3px, 100% 0;
+  transition: background-size 0.2s var(--ease-out), transform 0.18s var(--ease-pop);
+}
+.btn--text:focus-visible { background-size: 100% 3px, 100% 100%; }
+@media (hover: hover) {
+  .btn:hover { transform: translateY(-2px); }
+  .btn--primary:hover { background: var(--varnish-deep); border-color: var(--varnish-deep); }
+  .btn--outline:hover { background: var(--ink); color: var(--paper); }
+  .btn--text:hover { transform: none; background-size: 100% 3px, 100% 100%; }
+}
+/* After hover, so a press always wins. */
+.btn:active { transform: translateY(0) scale(0.96); }
+.btn--primary:active { background: var(--varnish-deep); border-color: var(--varnish-deep); }
+
+/* ---------- the system's marks ---------- */
+/* A handwritten note: captions, chart labels, margin notes. Never body text or controls. */
+.hand {
+  font-family: var(--font-hand);
+  font-weight: 400;
+  font-size: var(--step-hand);
+  line-height: 1.15;
+  letter-spacing: 0;
+  color: var(--umber);
+}
+/* A status written in by hand beside a listed concert: "Planned", "Coming up". */
+.hand--status { display: inline-block; margin-top: 0.2rem; font-size: 1.15rem; color: var(--varnish); }
+
+/* Quoted words set large: a testimonial, a pull quote. */
+.pull {
+  margin: 0;
+  font-size: clamp(1.15rem, min(1.8vw, 2.8svh), 1.5rem);
+  font-weight: 600;
+  line-height: 1.36;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+
+/* A photo print: square corners, an optional tilt, and a handwritten caption. */
+.print { position: relative; margin: 0; }
+.print img, .print video { display: block; width: 100%; height: auto; background: var(--paper-deep); }
+/* A tilted print always has its white border, with the caption written inside it. */
+.print--tilt, .print--tilt-r {
+  padding: 0.6rem;
+  background: var(--print-white);
+  box-shadow: var(--shadow-print);
+}
+.print--tilt { transform: rotate(-1.4deg); }
+.print--tilt-r { transform: rotate(1.3deg); }
+.print__caption {
+  margin-top: 0.55rem;
+  font-family: var(--font-hand);
+  font-size: var(--step-hand);
+  line-height: 1.15;
+  color: var(--umber);
+}
+.print--tilt .print__caption, .print--tilt-r .print__caption { margin: 0.55rem 0.15rem 0.1rem; }
+
+/* The dot: the page's only ornament (varnish, outlined in ink). Size it with --dot. */
+.dot {
+  display: inline-block;
+  flex: none;
+  width: var(--dot, 0.62em);
+  height: var(--dot, 0.62em);
+  border-radius: 50%;
+  background: var(--varnish);
+  box-shadow: inset 0 0 0 1.6px var(--ink);
+  vertical-align: -0.02em;
+}
+
+/* Samples of the chart's other marks, for legends and lists: a public stage (rosin), still to be
+   confirmed (dashed), the next concert (a varnish ring), and the square for a session that is not a
+   concert. */
+.dot--stage { background: var(--rosin); }
+.dot--hollow { background: transparent; box-shadow: none; border: 1.6px dashed currentColor; }
+.dot--ring { background: var(--ground, var(--paper)); box-shadow: inset 0 0 0 0.2em var(--varnish); }
+.square {
+  display: inline-block;
+  flex: none;
+  width: var(--dot, 0.62em);
+  height: var(--dot, 0.62em);
+  border-radius: 3px;
+  background: var(--umber);
+  vertical-align: -0.02em;
+}
+
+/* An interactive dot: one performance as a button (the essay chart, the partner rows). The inner
+   <i> is the mark; --s is the dot's scale, so a shrunken dot keeps a 1.6px outline and a ring of
+   the same weight when it has focus. Care communities are varnish, public stages rosin, a dot still
+   to be confirmed is dashed and the next concert a varnish ring. */
+.dot-btn {
+  --s: 1;
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--d, 1.375rem);
+  height: var(--d, 1.375rem);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.dot-btn i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--varnish);
+  box-shadow: inset 0 0 0 calc(1.6px / var(--s)) var(--ink);
+  transition: transform 0.2s var(--ease-pop), opacity 0.25s;
+}
+.dot-btn.is-stage i { background: var(--rosin); }
+.dot-btn.is-maybe i { background: var(--ground, var(--paper)); box-shadow: none; border: calc(1.6px / var(--s)) dashed var(--ink); }
+.dot-btn.is-next i { background: var(--ground, var(--paper)); box-shadow: inset 0 0 0 calc(3.5px / var(--s)) var(--varnish); }
+/* The next concert keeps one slow ring: the only thing on the page that has not happened yet. */
+.dot-btn.is-next::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: calc(1.6px / var(--s)) solid var(--varnish);
+  opacity: 0;
+  pointer-events: none;
+  animation: dot-ring 2.6s var(--ease-out) infinite;
+}
+@keyframes dot-ring { 0% { transform: scale(1); opacity: 0.7; } 70%, 100% { transform: scale(2.1); opacity: 0; } }
+@media (hover: hover) { .dot-btn:hover i { transform: scale(1.28); } }
+.dot-btn:active i { transform: scale(0.88); }
+.dot-btn:hover, .dot-btn:focus-visible { z-index: 4; }
+.dot-btn:focus-visible {
+  outline-width: calc(2px / var(--s));
+  outline-offset: calc(2px / var(--s));
+  box-shadow: 0 0 0 calc(2px / var(--s)) var(--paper);
+}
+
+/* A counted figure (data-count): tabular figures, so the prefilled slot never changes width, and
+   the zeros not reached yet are faint (countup.ts). */
+[data-count] { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.count__lead { opacity: 0.28; }
+
+/* What a dot says on hover and focus (dots.ts). */
+.dot-tip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  max-width: min(18.75rem, calc(100vw - 1.5rem));
+  padding: 0.6rem 0.85rem 0.7rem;
+  border-radius: 0.6rem;
+  background: var(--ink);
+  color: var(--house-text);
+  font-size: var(--step-small);
+  line-height: 1.3;
+  pointer-events: none;
+}
+.dot-tip[hidden] { display: none; }
+/* The first tooltip fades in; from one dot to the next it is there at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .dot-tip { transition: opacity 0.125s ease-out; }
+  @starting-style { .dot-tip { opacity: 0; } }
+}
+.dot-tip b { display: block; font-weight: 800; color: var(--spotlight); }
+.dot-tip span { display: block; }
+.dot-tip .dot-tip__title { margin: 0.1rem 0; font-weight: 600; }
+.dot-tip .dot-tip__note { margin-top: 0.2rem; font-family: var(--font-hand); font-size: 1.1rem; color: var(--spotlight); }
+
+/* One warm treatment so phone photos from different years read as one collection. */
+.photo-warm { position: relative; overflow: hidden; }
+.photo-warm img, img.photo-warm { filter: sepia(.25) saturate(.85) contrast(1.05); }
+.photo-warm::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(transparent 55%, rgb(43 30 20 / 0.35));
+  mix-blend-mode: multiply;
+}
+
+@media (max-width: 49.99rem) {
+  body { font-size: 1.0625rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

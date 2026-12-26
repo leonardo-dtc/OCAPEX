@@ -1,0 +1,163 @@
+---
+import NoteMark from './NoteMark.astro';
+import { decisions } from '../data/decisions';
+import { NAV } from '../data/site';
+import Wordmark from './Wordmark.astro';
+
+interface Props {
+  /** href of the current page, e.g. "/impact.html" */
+  current?: string;
+}
+const { current } = Astro.props;
+const here = (href: string) => (current === href ? 'page' : undefined);
+---
+<header class="site-header" id="siteHeader">
+  <div class="container bar">
+    <a href="/" class="brand"><NoteMark class="brand__mark" /><Wordmark /><span class="sr-only">OCAPEX</span></a>
+    <button class="nav-toggle" id="navToggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="siteNav">
+      <span></span><span></span>
+    </button>
+    <div class="menu" id="siteNav" data-glow=".nav a, .donate">
+      <nav class="nav" aria-label="Main">
+        {NAV.map((n) => (
+          <a href={n.href} aria-current={here(n.href)}>{n.label}</a>
+        ))}
+      </nav>
+      {decisions.donation.open && <a href="/donate.html" class="donate" aria-current={here('/donate.html')}>Donate</a>}
+      <a href="/join.html" class="join-menu btn btn--outline" aria-current={here('/join.html')}>Join</a>
+    </div>
+    <div class="actions">
+      <a href="/join.html" class="join btn btn--outline btn--sm" aria-current={here('/join.html')}>Join</a>
+      <a href="/host-a-visit.html" class="cta btn btn--primary btn--sm" aria-current={here('/host-a-visit.html')}>Host a visit</a>
+    </div>
+  </div>
+</header>
+
+<script>
+  import { initHeader } from '../scripts/header';
+  import { initLiquid } from '../scripts/liquid';
+  initHeader();
+  document.querySelectorAll<HTMLElement>('.brand').forEach((el) => initLiquid(el));
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    /* Paper you can just see the page through, as it passes underneath. */
+    background: color-mix(in srgb, var(--paper) 80%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+    backdrop-filter: blur(18px) saturate(1.6);
+    border-bottom: 1px solid transparent;
+    transition: transform 0.5s var(--ease), border-color 0.3s var(--ease);
+  }
+  .site-header.is-scrolled { border-bottom-color: rgb(43 30 20 / 0.1); }
+  @media (prefers-reduced-transparency: reduce) {
+    .site-header { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  .site-header.is-hidden { transform: translateY(-100%); }
+  .bar { display: flex; align-items: center; gap: 0.75rem 1.1rem; min-height: calc(var(--header-h) - 1px); } /* and the border's pixel: --header-h in all */
+
+  /* The logo's orange note beside the name. On hover the logo's circle is drawn around the note,
+     which settles down so that circle and letters share one middle line, and the letters fill with
+     liquid (scripts/liquid.ts). The whole round logo, with its lettering, is in the footer, where it is big enough to read. */
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.44em;
+    margin-right: auto;
+    font-weight: 900;
+    font-size: 1.5rem;
+    letter-spacing: -0.045em;
+    line-height: 1;
+    color: var(--ink);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .brand :global(.brand__mark) { --ring-w: 76; width: auto; height: 1.72em; margin-top: -0.32em; transition: transform 0.18s var(--ease-out); }
+  .brand:is(:hover, :focus-visible) :global(.brand__mark) { --ring: 0; --ring-time: 0.7s; --fit: 0.76; --drop: 114px; }
+  .brand:active :global(.brand__mark) { transform: scale(0.94); }
+
+  /* One soft pill slides between the links (scripts/glide.ts) and rests on the current page. */
+  .menu { --glow: rgb(43 30 20 / 0.09); display: flex; align-items: center; }
+  .join-menu { display: none; }
+  .nav { display: flex; }
+
+  .nav a, .donate {
+    padding: 0.5rem 0.8rem;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 1rem;
+    line-height: 1.25;
+    color: var(--ink);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: transform 0.18s var(--ease-pop);
+  }
+  .nav a:active, .donate:active { transform: scale(0.95); }
+  .donate { font-weight: 800; }
+
+  .actions { display: flex; align-items: center; gap: 0.5rem; }
+  .actions .btn { white-space: nowrap; }
+
+  .nav-toggle {
+    display: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+    position: relative;
+    color: var(--ink);
+  }
+  .nav-toggle span {
+    position: absolute;
+    left: 0.65rem;
+    right: 0.65rem;
+    height: 2.5px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform 0.35s var(--ease);
+  }
+  .nav-toggle span:first-child { top: 1.05rem; }
+  .nav-toggle span:last-child { top: 1.55rem; }
+  .nav-toggle.is-open span:first-child { transform: translateY(0.25rem) rotate(45deg); }
+  .nav-toggle.is-open span:last-child { transform: translateY(-0.25rem) rotate(-45deg); }
+
+
+  @media (max-width: 62rem) {
+    .bar { gap: 0.5rem; }
+    .join { display: none; }
+    .nav-toggle { display: block; order: 2; }
+    .actions { order: 1; }
+    .menu {
+      display: block;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      padding: 0.75rem var(--gutter) 1.5rem;
+      background: var(--paper);
+      border-bottom: 1px solid var(--rule-soft);
+      box-shadow: 0 24px 40px rgb(43 30 20 / 0.12);
+      visibility: hidden;
+      opacity: 0;
+      transform: translateY(-0.5rem);
+      transition: opacity 0.35s var(--ease), transform 0.35s var(--ease), visibility 0s linear 0.35s;
+    }
+    .menu.is-open { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+    .nav { flex-direction: column; align-items: flex-start; }
+    .nav a, .donate { font-size: 1.375rem; font-weight: 800; letter-spacing: -0.02em; padding-block: 0.4rem; margin-left: -0.8rem; }
+    .donate { display: inline-block; margin-top: 0.5rem; }
+    .join-menu { display: flex; width: 100%; margin-top: 1.1rem; }
+  }
+
+  /* The narrowest phones: keep the bar on one line. */
+  @media (max-width: 22.5rem) {
+    .brand { font-size: 1.3rem; }
+    .actions .btn--sm { font-size: 0.875rem; padding: 0.5em 0.85em; }
+  }
+</style>

@@ -1,0 +1,160 @@
+{
+  "ann-storck-center": {
+    "lat": 26.100767413154,
+    "lng": -80.20750819042
+  },
+  "taft-street-baptist-church": {
+    "lat": 26.024267237213,
+    "lng": -80.232636369911
+  },
+  "lynn-university": {
+    "lat": 26.381212839391,
+    "lng": -80.121328539398
+  },
+  "imagina-15th-anniversary-boca-raton": {
+    "lat": 26.390903522546,
+    "lng": -80.111274725275
+  },
+  "cleveland-clinic-weston-hospital": {
+    "lat": 26.081407883541,
+    "lng": -80.367313356941
+  },
+  "edward-j-healey-rehabilitation-and-nursing-center": {
+    "lat": 26.78338223276,
+    "lng": -80.107417449428
+  },
+  "covenant-village-center": {
+    "lat": 26.120975719659,
+    "lng": -80.267637053329
+  },
+  "verena-at-delray": {
+    "lat": 26.439136020615,
+    "lng": -80.131176418323
+  },
+  "community-christmas-lights": {
+    "lat": 26.22583131288,
+    "lng": -80.096982868733
+  },
+  "aston-gardens-at-parkland-commons": {
+    "lat": 26.3008621,
+    "lng": -80.2506965
+  },
+  "morselife-home": {
+    "lat": 26.748524497753,
+    "lng": -80.116461180714
+  },
+  "harvest-moon-festival": {
+    "lat": 25.777202631007,
+    "lng": -80.190418417257
+  },
+  "philippine-summer-cultural-festival": {
+    "lat": 26.680306424136,
+    "lng": -80.1918128217
+  },
+  "chinese-chamber-of-commerce": {
+    "lat": 26.152925000388,
+    "lng": -80.284298111234
+  },
+  "mctv-spring-festival": {
+    "lat": 25.932467555347,
+    "lng": -80.162205497638
+  },
+  "chinese-culture-festival": {
+    "lat": 25.737455627058,
+    "lng": -80.226413062031
+  },
+  "sunscape-boca-raton": {
+    "lat": 26.3454831,
+    "lng": -80.176903,
+    "approx": true,
+    "source": "street"
+  },
+  "the-arbor-at-delray": {
+    "lat": 26.427921440862,
+    "lng": -80.151921133956
+  },
+  "cura-living-at-boca-raton": {
+    "lat": 26.378897598677,
+    "lng": -80.094284913039
+  },
+  "harborchase-of-boynton-beach": {
+    "lat": 26.503840141322,
+    "lng": -80.122971065918
+  },
+  "the-carlisle-palm-beach": {
+    "lat": 26.584466094433,
+    "lng": -80.054863464409
+  },
+  "brookdale-palm-beach-gardens": {
+    "lat": 26.841982209377,
+    "lng": -80.072272282686
+  },
+  "la-posada": {
+    "lat": 26.852683329617,
+    "lng": -80.087282881701
+  },
+  "lourdes-noreen-mckeen-residence": {
+    "lat": 26.710579639588,
+    "lng": -80.050251763047
+  },
+  "the-atrium-at-boca-raton": {
+    "lat": 26.363298631753,
+    "lng": -80.107697276703
+  },
+  "advent-square-senior-living": {
+    "lat": 26.392217645463,
+    "lng": -80.080631240015
+  },
+  "elegance-at-lake-worth": {
+    "lat": 26.598550885455,
+    "lng": -80.204463826509
+  },
+  "celebration-villa-of-deer-creek": {
+    "lat": 26.318033915113,
+    "lng": -80.136200192575
+  },
+  "grand-villa-of-boynton-beach": {
+    "lat": 26.511630920482,
+    "lng": -80.059276943197
+  },
+  "rivercourt-residences": {
+    "lat": 42.602848688147,
+    "lng": -71.626992855841
+  },
+  "life-care-center-of-nashoba-valley": {
+    "lat": 42.526197597127,
+    "lng": -71.495816873468
+  },
+  "vi-at-lakeside-village": {
+    "lat": 26.5811,
+    "lng": -80.0853
+  },
+  "the-barclay-at-boynton-beach": {
+    "lat": 26.519392127277,
+    "lng": -80.147325874278
+  },
+  "colonial-assisted-living-at-fort-lauderdale": {
+    "lat": 26.162140495452,
+    "lng": -80.223013838099
+  },
+  "grand-living-at-west-palm-beach": {
+    "lat": 26.71241642007,
+    "lng": -80.05420882539
+  },
+  "lisbet-health-center": {
+    "lat": 26.6424489,
+    "lng": -80.2091819
+  },
+  "american-heritage-school": {
+    "lat": 26.121109713513,
+    "lng": -80.31061611281
+  },
+  "christmas-community-gallery": {
+    "lat": 26.342478156843,
+    "lng": -80.268859091262
+  },
+  "sandalfoot-plaza": {
+    "lat": 26.332142488174,
+    "lng": -80.20167023135
+  }
+}

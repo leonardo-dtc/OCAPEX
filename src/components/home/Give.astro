@@ -1,0 +1,49 @@
+---
+import DonateBox from '../DonateBox.astro';
+import ScanToGive from '../ScanToGive.astro';
+
+// Spec sections 5.10 and 7: the donation box and the Scan to give card, on the page's one ink band,
+// which the footer continues. Both cards are paper, so the box and the QR code read as they do on
+// the donate page; the only status claim is the 501(c)(3) line.
+---
+<section class="give section on-ink screen" data-section="give" aria-labelledby="give-title">
+  <div class="container give__grid">
+    <div class="give__head">
+      <h2 id="give-title">Give to OCAPEX</h2>
+      <p class="give__lead">Student musicians playing live for care communities in South Florida and Massachusetts.</p>
+      <p class="give__legal">OCAPEX is a student-led <span class="nb">501(c)(3)</span> nonprofit.</p>
+    </div>
+    <div class="give__card give__card--box">
+      <DonateBox />
+    </div>
+    <aside class="give__card give__card--scan" aria-labelledby="scan-title">
+      <h3 id="scan-title">Scan to give</h3>
+      <ScanToGive />
+    </aside>
+  </div>
+</section>
+
+<style>
+  .give__grid { display: grid; gap: clamp(1.5rem, 4svh, 3rem) clamp(1.75rem, 3.4vw, 3.25rem); grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+  .give__head { display: grid; gap: 0.75rem clamp(2rem, 6vw, 6rem); align-items: end; }
+  @media (min-width: 50rem) {
+    .give__grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+    .give__head { grid-column: 1 / -1; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+    .give__head h2 { grid-row: span 2; margin: 0; }
+  }
+  .give h2 { color: var(--house-text); margin-bottom: 0.4em; }
+  .give__lead { margin: 0; max-width: 19em; font-size: var(--step-lead); line-height: 1.45; }
+  .give__legal { margin: 0; font-size: var(--step-small); opacity: 0.85; }
+
+  /* Paper cards on the ink band: ink text, and the light-ground focus ring. */
+  .give__card { color: var(--ink); }
+  .give .give__card :global(:focus-visible) { outline-color: var(--ink); box-shadow: 0 0 0 2px var(--paper); }
+  .give__card--box :global(.box) { max-width: none; }
+  .give__card--box :global(.box) { height: 100%; }
+  .give__card--scan { --qr-size: 9.5rem; display: flex; flex-direction: column; padding: clamp(1.1rem, 4vw, 1.9rem); border-radius: var(--round); background: var(--print-white); }
+  .give__card--scan :global(.scan) { flex: 1; }
+  /* The short address stays on one line beside the code. */
+  .give__card--scan :global(.scan__addr) { font-size: clamp(1.35rem, 1.1rem + 0.6vw, 1.55rem); overflow-wrap: normal; }
+  .give__card--scan h3 { margin-bottom: 1rem; }
+  .give__card--scan :global(.scan) { align-items: center; }
+</style>

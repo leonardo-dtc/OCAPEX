@@ -1,0 +1,92 @@
+---
+import { Image } from 'astro:assets';
+import { photo } from '../../lib/photos';
+
+// Spec section 5.3, ported from 11's story scene. Sentences 1, 2 and 4 are verbatim from Leo's
+// story in people.ts; sentence 3 is the tightening Leonardo approved on 2026-11-08 (the old
+// FirstVisit beats). story.ts pins the scene on wide screens and marks it up as it is read.
+---
+<div class="story-hold">
+<section class="story" data-section="story" data-story aria-label="How OCAPEX began">
+  <div class="container story__grid">
+    <div class="story__text">
+      <figure class="story__quote">
+        <blockquote>
+          <p>
+            <span class="story__s" data-s="1">In 2022, when I was thirteen, my viola teacher brought me along to perform at <span class="story__ul">a senior living center</span>.</span>{' '}
+            <span class="story__s" data-s="2">I watched as residents began to <span class="story__ul">smile, sing or hum along</span>, and even get up from their walkers to dance to the melodies they recognized.</span>{' '}
+            <span class="story__s" data-s="3"><span class="story__hl">What if we could create new performances for young musicians while bringing joy to those who need it?</span></span>{' '}
+            <span class="story__s" data-s="4">From this question, OCAPEX was born.</span>
+          </p>
+        </blockquote>
+        <figcaption class="story__by"><strong>Leonardo Carvalho</strong>, founder, then 13</figcaption>
+      </figure>
+      <p class="story__more"><a href="/our-story.html#leo">Read Leo's full story</a></p>
+    </div>
+
+    <div class="story__side">
+      <div class="story__stack">
+        <figure class="print print--tilt story__leo">
+          <Image src={photo('team/leonardo.jpg')} alt="Leonardo Carvalho playing his viola." widths={[320, 480, 640]} sizes="(min-width: 50rem) 22vw, 60vw" loading="lazy" decoding="async" />
+        </figure>
+        <figure class="print print--tilt-r story__after">
+          <Image src={photo('home/who-we-are-2.jpg')} alt="Three students in concert dress greet two residents in a lounge after a concert." widths={[360, 540, 720]} sizes="(min-width: 50rem) 24vw, 66vw" loading="lazy" decoding="async" />
+          <figcaption class="print__caption">We interact with those we serve without a script or rehearsal</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<script>
+  import { initStory } from '../../scripts/story';
+  document.querySelectorAll<HTMLElement>('[data-story]').forEach((el) => initStory(el));
+</script>
+
+<style>
+  /* Pinning puts a box of its own around the section. Inside this one, that never changes which of the
+     page's sections is an even one (their grounds, global.css). The story stands on paper. */
+  .story-hold { background: var(--paper); }
+  .story { padding-block: var(--space-section); overflow: clip; }
+  .story__grid { display: grid; gap: clamp(2.5rem, 5vw, 5rem); grid-template-columns: minmax(0, 1fr); align-items: center; }
+  @media (min-width: 50rem) {
+    .story__grid { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); }
+  }
+
+  .story__quote { margin: 0; }
+  .story__quote blockquote { margin: 0; }
+  .story__quote blockquote p {
+    margin: 0;
+    font-size: var(--step-big);
+    font-weight: 600;
+    line-height: 1.38;
+    letter-spacing: -0.015em;
+  }
+  /* Pinned by story.ts on wide screens: one screen tall, the quote sized to fit it. */
+  .story.is-pinned { min-height: 100vh; min-height: 100svh; display: grid; align-items: center; padding-block: calc(var(--header-h) * 0.5) 1.5rem; }
+  .story.is-pinned .story__quote blockquote p { font-size: clamp(1.15rem, min(2.05vw, 3.4vh), 1.8rem); }
+
+  /* A pencil line under what he saw, and the highlighter along his question: both sweep left to
+     right and follow the text from line to line. story.ts runs --ul and --hl from 0% to 100%. */
+  .story__ul { --ul: 100%; background: linear-gradient(var(--rosin), var(--rosin)) 0 100% / var(--ul) 0.09em no-repeat; }
+  .story__hl {
+    --hl: 100%;
+    background: linear-gradient(var(--wash), var(--wash)) 0 62% / var(--hl) 78% no-repeat;
+    padding: 0.02em 0.12em;
+    margin: 0 -0.12em;
+    border-radius: 3px;
+  }
+  .story__by { margin-top: clamp(0.9rem, 1.8vw, 1.5rem); font-size: 1.0625rem; color: var(--umber); }
+  .story__by strong { color: var(--ink); font-weight: 800; }
+  .story__more { margin: 0.9rem 0 0; }
+
+  .story__side { display: grid; gap: 0.9rem; align-content: center; }
+  .story__stack { position: relative; padding-bottom: 26%; margin-bottom: 0.5rem; }
+  .story__leo { width: 70%; }
+  .story__after { position: absolute; right: 0; bottom: 0; width: 72%; }
+
+  @media (max-width: 49.99rem) {
+    .story__stack { max-width: 26rem; margin-bottom: 1rem; }
+  }
+</style>

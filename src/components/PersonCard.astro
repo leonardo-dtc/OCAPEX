@@ -1,0 +1,121 @@
+---
+/**
+ * One person on the Team page: their print, name and role. Everything else about them is in the card
+ * too, under the role; with the script (scripts/people.ts) the card is a button and that part opens
+ * in a sheet over the page. Without it the words are simply there to read.
+ */
+import { Image } from 'astro:assets';
+import type { Person, TeamSeat } from '../data/types';
+import { photo } from '../lib/photos';
+
+interface Props {
+  person: Person;
+  /** Where "Read ... story" goes; only Leo has one. */
+  storyHref?: string;
+  /** Their place on another chapter's team: its role, and an id of its own on the page. */
+  seat?: TeamSeat;
+}
+const { person, storyHref, seat } = Astro.props;
+const id = seat?.id ?? person.id;
+const image = photo(person.photo.replace(/^\/photos\//, ''));
+const first = person.name.split(' ')[0];
+const school = person.school.trim();
+const awards = person.awards ?? [];
+// A story with a page of its own (Leo's) is linked; any other story is read in place.
+const moreText = storyHref ? [] : (person.story ?? []);
+---
+<article class="person-card" data-person={person.id} data-seat={seat?.id} aria-labelledby={`${id}-name`}>
+  <div class="person-card__photo">
+    <Image
+      src={image}
+      alt={person.photoAlt}
+      widths={[320, 480, 720]}
+      sizes="(min-width: 62rem) 15rem, (min-width: 40rem) 30vw, 45vw"
+      loading="lazy"
+      decoding="async"
+    />
+  </div>
+  <h3 id={`${id}-name`} class="person-card__name">{person.name}</h3>
+  <p class="person-card__role">{seat?.role ?? person.role}</p>
+  <div class="person-card__detail" data-detail>
+    {school && <p class="person-card__school">{school}</p>}
+    <p class="person-card__bio">{person.bio}</p>
+    {moreText.map((p) => <p>{p}</p>)}
+    {storyHref && <p class="person-card__story"><a href={storyHref}>Read {first}’s story</a></p>}
+    {awards.length > 0 && (
+      <h4>Musical experience</h4>
+      <ul>{awards.map((a) => <li>{a}</li>)}</ul>
+    )}
+  </div>
+</article>
+
+<style is:global>
+  .person-card { position: relative; min-width: 0; text-align: center; }
+  /* A print with its white border, straight on the wall until you reach for it. */
+  .person-card__photo {
+    position: relative;
+    margin-bottom: 0.9rem;
+    padding: 0.45rem;
+    background: var(--print-white);
+    box-shadow: 0 0 0 1px rgb(43 30 20 / 0.06), 0 8px 22px rgb(43 30 20 / 0.14);
+    transition: transform 0.4s var(--ease-out), box-shadow 0.4s var(--ease-out);
+  }
+  .person-card__photo img { display: block; width: 100%; height: auto; aspect-ratio: var(--print, 4 / 5); object-fit: cover; object-position: center top; background: var(--paper-deep); }
+  .person-card__name { margin: 0 0 0.2rem; font-size: clamp(1.1rem, 1rem + 0.35vw, 1.3rem); line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+  .person-card__role { margin: 0; font-size: var(--step-small); font-weight: 600; line-height: 1.35; color: var(--umber); text-wrap: balance; }
+  .person-card__detail { margin-top: 0.75rem; text-align: left; }
+
+  /* The whole card is the button (added by the script), a plus on its print. */
+  .person-card__open { all: unset; cursor: pointer; }
+  .person-card__open::after { content: ''; position: absolute; inset: 0; -webkit-tap-highlight-color: transparent; }
+  .person-card__open:focus-visible::after { outline: 2px solid var(--ink); outline-offset: 6px; border-radius: 0.4rem; }
+  .person-card__plus {
+    position: absolute;
+    right: 0.95rem;
+    bottom: 0.95rem;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background:
+      linear-gradient(var(--ink), var(--ink)) center / 0.8rem 2px no-repeat,
+      linear-gradient(var(--ink), var(--ink)) center / 2px 0.8rem no-repeat,
+      var(--print-white);
+    box-shadow: 0 4px 14px rgb(43 30 20 / 0.28);
+    transition: transform 0.35s var(--ease-pop), background-color 0.18s;
+  }
+  @media (hover: hover) {
+    .person-card:has(.person-card__open):hover .person-card__photo { transform: translateY(-0.4rem) rotate(-1.2deg); box-shadow: 0 0 0 1px rgb(43 30 20 / 0.06), 0 18px 38px rgb(43 30 20 / 0.22); }
+    .person-card:nth-child(even):has(.person-card__open):hover .person-card__photo { transform: translateY(-0.4rem) rotate(1.2deg); }
+    .person-card:hover .person-card__plus { transform: rotate(90deg) scale(1.08); background-color: var(--wash); }
+  }
+  .person-card:has(.person-card__open:active) .person-card__photo { transform: scale(0.98); transition-duration: 0.12s; }
+  @media (prefers-reduced-motion: reduce) { .person-card .person-card__photo, .person-card .person-card__plus { transform: none !important; } }
+  @media screen and (scripting: enabled) { .person-card__detail { display: none; } }
+
+  /* The sheet: the print at the left, the words beside it, and the way to the next person. */
+  .sheet.person-sheet { width: min(58rem, calc(100vw - 2rem)); padding: 0; overflow: hidden; }
+  .person-sheet[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+  .person-sheet__view { display: grid; gap: clamp(1.25rem, 3vw, 2.5rem); padding: clamp(1.4rem, 3.4vw, 2.5rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(43 30 20 / 0.3) transparent; }
+  .person-sheet__photo img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: center top; border-radius: 0.9rem; background: var(--paper-deep); }
+  .person-sheet h2 { margin: 0 2.5rem 0.25rem 0; font-size: clamp(1.5rem, 2.4vw, 2rem); }
+  .person-sheet__role { margin: 0 0 1rem; font-weight: 700; color: var(--varnish); }
+  .person-sheet__words:focus { outline: none; }
+  .person-sheet__detail p { margin: 0 0 0.8em; line-height: 1.55; }
+  .person-sheet__detail .person-card__school { font-size: var(--step-small); font-weight: 600; color: var(--umber); }
+  .person-sheet__detail h4 { margin: 1.4rem 0 0.5rem; }
+  .person-sheet__detail ul { margin: 0; padding-left: 1.1rem; font-size: var(--step-small); }
+  .person-sheet__detail li { margin-bottom: 0.4rem; }
+  .person-sheet__close { position: absolute; z-index: 1; top: 0.9rem; right: 0.9rem; border: 0; background: var(--paper-deep); }
+  .person-sheet__foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.8rem clamp(1.4rem, 3.4vw, 2.5rem); border-top: 1px solid var(--rule-soft); }
+  .person-sheet__foot[hidden] { display: none; } /* one person, nobody to go on to */
+  .person-sheet__count { margin: 0; font-size: var(--step-small); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--umber); }
+  .person-sheet__btns { display: flex; gap: 0.6rem; }
+  @media (min-width: 46rem) {
+    .sheet.person-sheet { height: min(37rem, calc(100dvh - 2rem)); }
+    .person-sheet__view { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); padding-block: 0; overflow: hidden; }
+    .person-sheet__photo { padding-block: clamp(1.4rem, 3.4vw, 2.5rem); min-height: 0; }
+    .person-sheet__photo img { height: 100%; aspect-ratio: auto; }
+    .person-sheet__words { min-height: 0; padding-block: clamp(1.4rem, 3.4vw, 2.5rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(43 30 20 / 0.3) transparent; }
+  }
+  @media (max-width: 45.99rem) { .person-sheet__photo { max-width: 13rem; } }
+</style>

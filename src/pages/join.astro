@@ -1,0 +1,270 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import CopyNumber from '../components/CopyNumber.astro';
+import FactList from '../components/FactList.astro';
+import TabPanel from '../components/TabPanel.astro';
+import Tabs from '../components/Tabs.astro';
+import { chapters } from '../data/chapters';
+import { events } from '../data/events';
+import { smsHref } from '../data/site';
+import { venues } from '../data/venues';
+import { join } from '../data/visit';
+import type { ChapterId } from '../data/types';
+import { chapterLinesText, chapterOf, chapterSince, chapterSmsHref, chapterWhere, firstPerformance } from '../lib/chapters';
+import { formatDate, siteToday } from '../lib/dates';
+import { cityState } from '../lib/essay';
+import { photo } from '../lib/photos';
+
+const today = siteToday();
+
+// Where Music Mentorship meets in person, from its sessions. The line naming it shows only while that
+// is one city; the sessions have been in several since August 2026.
+const isOnline = (venueId: string) => venues.some((v) => v.id === venueId && v.venueType === 'online');
+const sessions = events.filter((e) => e.type === 'mentorship' && e.status === 'confirmed' && !isOnline(e.venueId));
+const mentorChapters = new Set(sessions.map((e) => chapterOf(e, venues)));
+const mentorCities = (id: ChapterId) =>
+  [...new Set(sessions.filter((e) => chapterOf(e, venues) === id).map((e) => venues.find((v) => v.id === e.venueId)).filter((v) => !!v).map(cityState))];
+
+// "Where are you?" (spec section 9): what each chapter offers, every text saying which chapter it is
+// for and going to that chapter's line (chapterSmsHref: the main line until
+// decisions.chapterContacts gives the chapter its own number). Music Mentorship meets only where its
+// sessions are.
+interface Way { id: string; name: string; text: string; cta: string; body: string }
+const waysIn = (id: ChapterId): Way[] => {
+  const where = chapterWhere(id);
+  const perform: Way = {
+    id: 'perform',
+    name: 'Perform',
+    text: id === 'south-florida'
+      ? 'Play with other student musicians at community visits and benefit concerts, for residents, patients and families.'
+      : `Play with other student musicians in our chapter ${where}.`,
+    cta: 'Text us to perform',
+    body: `Hi OCAPEX, I'd like to perform with OCAPEX ${where}. My instrument is: `,
+  };
+  if (!mentorChapters.has(id)) return [perform];
+  return [
+    perform,
+    { id: 'get-a-mentor', name: 'Get a mentor', text: 'Work with an experienced student musician on practice, rehearsals and ensemble playing, in person and online.', cta: 'Text us for a mentor', body: `Hi OCAPEX, I'd like a mentor in Music Mentorship, ${where}. My instrument is: ` },
+    { id: 'become-a-mentor', name: 'Become a mentor', text: 'Coach younger musicians, and play side by side with them on stage.', cta: 'Text us to mentor', body: `Hi OCAPEX, I'd like to be a mentor in Music Mentorship, ${where}. My instrument is: ` },
+  ];
+};
+const where = chapters.map((c) => {
+  const first = firstPerformance(c.id, events, venues, today);
+  const cities = mentorCities(c.id);
+  const note = mentorChapters.has(c.id)
+    ? (cities.length === 1 ? `Music Mentorship meets in ${cities[0]}.` : '')
+    : (first ? `Its first concert was at ${first.venue.name} on ${formatDate(first.event.date)}.` : '');
+  return { id: c.id, label: c.name, since: chapterSince(c.id), note, ways: waysIn(c.id) };
+});
+const chapterPath = { id: 'start-a-chapter', cta: 'Text us about a chapter', body: "Hi OCAPEX, I'd like to start an OCAPEX chapter at my school. My school is: " };
+
+const who = [
+  { label: 'Ages', value: join.ages },
+  { label: 'Instruments and levels', value: join.levels },
+  { label: 'Auditions', value: join.auditions },
+  { label: 'Where we meet', value: join.location },
+];
+const involves = [
+  { label: 'How often we visit', value: join.frequency },
+  { label: 'Service hours', value: join.serviceHours },
+];
+/** What is being played in each print at the top of the page, dealt left to right. */
+const PLAYING = [
+  { name: 'violin', file: 'gallery/lourdes-noreen-mckeen-residence-concert/6.jpg', alt: 'A student in a long pink dress plays the violin under a chandelier.' },
+  { name: 'piano', file: 'gallery/covenant-village-center-senior-facility-concert/4.jpg', alt: 'A student in a dark suit plays a grand piano with its lid raised.' },
+  { name: 'flute', file: 'gallery/the-arbor-at-delray-fall-concert/2.jpg', alt: 'A young student in a white dress plays the flute at a music stand.' },
+  { name: 'guitar', file: 'home/groton-guitarist.jpg', alt: 'A student plays an acoustic guitar for residents, one in a red Santa hat.' },
+  { name: 'cello', file: 'gallery/aston-gardens-at-parkland-commons-concert/8.jpg', alt: 'A student plays the cello in front of a painted flag while residents listen.' },
+  { name: 'drums', file: 'gallery/rivercourt-residences-concert/4.jpg', alt: 'A student plays a drum kit by a bright window.' },
+];
+const has = (rows: { value: string | null }[]) => rows.some((r) => r.value !== null && r.value.trim() !== '');
+---
+<Base
+  title="Join | OCAPEX"
+  description="Perform, get a mentor, become a mentor or start a chapter with OCAPEX, a music nonprofit run by students in South Florida and Massachusetts."
+  current="/join.html"
+>
+  <section class="section screen page-head join-head" aria-labelledby="join-title">
+    <div class="container join-head__words">
+      <h1 id="join-title">Make music that matters to <span class="join-head__hl">someone</span></h1>
+      <p class="lead">
+        OCAPEX is run by students for students. Musicians join to perform at community visits, to learn from older students, to teach younger ones, or to start OCAPEX at their own school. Parents are welcome to reach out as well.
+      </p>
+      <p class="join-head__acts">
+        <a class="btn btn--primary" href="#ways-in">How to join</a>
+        <a class="btn btn--text" href="#faq">Frequently asked questions</a>
+      </p>
+    </div>
+    <ul class="hand-of" role="list" aria-label="Some of the instruments we play">
+      {PLAYING.map((p) => (
+        <li>
+          <figure class="hand-of__print">
+            <span class={`hand-of__crop hand-of__crop--${p.name}`}><Image src={photo(p.file)} alt={p.alt} widths={[240, 360, 560, 900]} sizes="(min-width: 56rem) 17rem, 34vw" loading="eager" decoding="async" /></span>
+            <figcaption class="print__caption">{p.name}</figcaption>
+          </figure>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  {has(who) && (
+    <section id="who" class="section" aria-labelledby="who-title">
+      <div class="container narrow">
+        <h2 id="who-title">Who can join</h2>
+        <FactList facts={who} />
+      </div>
+    </section>
+  )}
+
+  <section id="ways-in" class="section screen ways" aria-labelledby="ways-title">
+    <div class="container">
+      <header class="sec-head">
+        <h2 id="ways-title">Where are you?</h2>
+      </header>
+      <div class="ways__chapters" data-where>
+        <Tabs id="where" label="Where are you?" items={where.map((c) => ({ id: `where-${c.id}`, label: c.label }))} stack>
+        <Fragment slot="after"><CopyNumber /></Fragment>
+        {where.map((c) => (
+          <TabPanel tabs="where" id={`where-${c.id}`} data-chapter={c.id}>
+            <h3 class="tabs__name">{c.label}</h3>
+            <p class="chapter-ways__since">{c.since}{c.note && ` ${c.note}`}</p>
+            <ol class="chapter-ways__list" role="list" data-stagger>
+              {c.ways.map((w) => (
+                <li class="way" data-path={w.id}>
+                  <h4>{w.name}</h4>
+                  <p>{w.text}</p>
+                  <a class="btn btn--outline btn--sm" href={chapterSmsHref(c.id, w.body)}>{w.cta}</a>
+                </li>
+              ))}
+            </ol>
+          </TabPanel>
+        ))}
+        </Tabs>
+      </div>
+      <div class="ways__else way" data-path={chapterPath.id}>
+        <span class="dot dot--hollow ways__else-mark" aria-hidden="true"></span>
+        <div>
+          <h3>Somewhere else? Start a chapter.</h3>
+          <p>Bring OCAPEX to your school, with your own musicians and your own visits. We are glad to help students start one.</p>
+          <a class="btn btn--outline btn--sm" href={smsHref(chapterPath.body)}>{chapterPath.cta}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {has(involves) && (
+    <section id="involves" class="section" aria-labelledby="involves-title">
+      <div class="container narrow">
+        <h2 id="involves-title">What it involves</h2>
+        <FactList facts={involves} />
+      </div>
+    </section>
+  )}
+
+  <section id="faq" class="section screen faq" aria-labelledby="faq-title">
+    <div class="container">
+      <h2 id="faq-title">Frequently asked questions</h2>
+      <div class="faq-list">
+        <div>
+          <h3>Who runs OCAPEX?</h3>
+          <p>Students run the OCAPEX nonprofit. Meet them on the <a href="/the-team.html">Team page</a> and read how it began in <a href="/our-story.html">Our Story</a>.</p>
+        </div>
+        <div>
+          <h3>How do we sign up?</h3>
+          <p>Text {chapterLinesText()}. Specify the reason you are reaching out. Please understand that replies can take a few days.</p>
+        </div>
+        <div>
+          <h3>How are photos of members handled?</h3>
+          <p>Read our <a href="/media-standard.html">Media and Dignity Standard</a>.</p>
+        </div>
+        <div>
+          <h3>Where can we see what members do?</h3>
+          <p>The <a href="/archive.html">Archive</a> contains every past event, and <a href="/programs.html">Programs</a> explains the ways students participate.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* The page opens on what we play: six prints held out like a hand of cards, over a warm table. */
+  .join-head { position: relative; isolation: isolate; overflow: clip; }
+  .join-head h1 { max-width: none; margin-bottom: 0.45em; }
+  .join-head .lead { max-width: 44em; }
+  .join-head__hl { padding: 0 0.1em; margin: 0 -0.1em; border-radius: 4px; background: linear-gradient(var(--wash), var(--wash)) 0 70% / 100% 62% no-repeat; }
+  .join-head__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin: clamp(1rem, 2.8svh, 1.6rem) 0 0; }
+  .hand-of {
+    --card: min(calc((100vw - 2 * var(--gutter)) / 6), 28svh, 17.5rem);
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(6, var(--card));
+    justify-content: center;
+    margin: clamp(1.4rem, 4.4svh, 3rem) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .hand-of::before { content: ''; position: absolute; z-index: -1; inset: 50% -50vw -100vh; background: var(--wash); }
+  .hand-of li { --tilt: -3deg; --drop: 0.4rem; margin-inline: -0.45rem; translate: 0 var(--drop); rotate: var(--tilt); transition: translate 0.45s var(--ease-out), rotate 0.45s var(--ease-out); }
+  .hand-of li:nth-child(2) { --tilt: 2deg; --drop: -0.5rem; }
+  .hand-of li:nth-child(3) { --tilt: -1.4deg; --drop: 0.55rem; }
+  .hand-of li:nth-child(4) { --tilt: 2.6deg; --drop: -0.2rem; }
+  .hand-of li:nth-child(5) { --tilt: -2.2deg; --drop: 0.6rem; }
+  .hand-of li:nth-child(6) { --tilt: 3deg; --drop: 0rem; }
+  .hand-of__print { margin: 0; padding: 0.5rem 0.5rem 0.35rem; background: var(--print-white); box-shadow: var(--shadow-print); transition: scale 0.45s var(--ease-pop), box-shadow 0.45s var(--ease-out); }
+  .hand-of__crop { display: block; aspect-ratio: 4 / 5; overflow: hidden; background: var(--paper-deep); }
+  .hand-of__crop :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .hand-of .print__caption { margin: 0.35rem 0 0; text-align: center; }
+  .hand-of__crop--piano :global(img) { object-position: 50% 80%; }
+  .hand-of__crop--drums :global(img) { object-position: 42% 50%; }
+  /* The one you point at comes forward, and the others make room. */
+  @media (hover: hover) {
+    .hand-of li:hover { z-index: 2; translate: 0 -0.9rem; rotate: 0deg; }
+    .hand-of li:hover .hand-of__print { scale: 1.07; box-shadow: 0 2px 0 rgb(43 30 20 / 0.08), 0 26px 50px rgb(43 30 20 / 0.28); }
+    .hand-of li:hover ~ li { translate: 0.7rem var(--drop); }
+    .hand-of li:has(~ li:hover) { translate: -0.7rem var(--drop); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .join-head__hl { animation: join-hl 0.6s var(--ease-out) 0.9s backwards; }
+    .hand-of li { animation: join-deal 0.75s var(--ease-out) calc(0.1s + 0.07s * var(--n, 0)) backwards; }
+    .hand-of li:nth-child(2) { --n: 1; }
+    .hand-of li:nth-child(3) { --n: 2; }
+    .hand-of li:nth-child(4) { --n: 3; }
+    .hand-of li:nth-child(5) { --n: 4; }
+    .hand-of li:nth-child(6) { --n: 5; }
+    @keyframes join-hl { from { background-size: 0 62%; } }
+    @keyframes join-deal { from { opacity: 0; translate: 0 9rem; rotate: 14deg; } }
+  }
+  /* A phone: two rows of three. */
+  @media (max-width: 47.99rem) {
+    .hand-of { --card: calc((100vw - 2 * var(--gutter)) / 3 + 0.5rem); grid-template-columns: repeat(3, var(--card)); gap: 1.3rem 0; }
+    .hand-of li { margin-inline: -0.1rem; }
+    .hand-of__print { padding: 0.35rem 0.35rem 0.2rem; }
+    .hand-of .print__caption { font-size: 1.1rem; }
+  }
+  .narrow { max-width: 52rem; }
+  .narrow h2 { margin-bottom: 1.5rem; }
+
+  .ways .sec-head { max-width: none; margin-bottom: clamp(1rem, 3svh, 2rem); }
+  .ways .sec-head .lead { max-width: none; }
+  .chapter-ways__since { margin: 0 0 1rem; max-width: 40em; color: var(--umber); }
+  /* Each way in is a card: the words, then its button at the foot. */
+  .chapter-ways__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 50rem) { .chapter-ways__list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .chapter-ways__list .way { display: flex; flex-direction: column; align-items: flex-start; padding: clamp(1.1rem, 2.8svh, 1.6rem); border-radius: var(--round); background: var(--print-white); box-shadow: var(--shadow-card); }
+  .chapter-ways__list .way:only-child { max-width: none; }
+  .way h4 { margin: 0 0 0.35rem; font-size: var(--step-h3); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+  .way p { margin: 0 0 1.1rem; max-width: 34em; line-height: 1.45; }
+  .chapter-ways__list .way .btn { margin-top: auto; }
+
+  .ways__else { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; margin-top: clamp(1.1rem, 3.4svh, 2.25rem); }
+  .ways__else-mark { --dot: 1.5rem; margin-top: 0.2rem; color: var(--ink); }
+  .ways__else h3 { margin-bottom: 0.3rem; }
+  @media (min-width: 50rem) {
+    .ways__else > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 2rem; }
+    .ways__else p { grid-column: 1; max-width: none; margin: 0; text-wrap: balance; }
+    .ways__else .btn { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  }
+
+  .faq h2 { margin-bottom: clamp(1.75rem, 4vw, 2.5rem); }
+</style>

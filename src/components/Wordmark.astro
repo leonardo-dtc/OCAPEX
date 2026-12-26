@@ -1,0 +1,29 @@
+---
+// The name in the header, drawn as shapes so that liquid can fill it on hover (scripts/liquid.ts). The
+// outlines are Golos Text at 900, spaced -0.02em, in thousandths of an em: 1000 here is 1em.
+const LETTERS =
+  'M380 15Q306 15 241 -6Q176 -27 126 -70Q76 -114 48 -182Q20 -251 20 -345V-365Q20 -455 48 -520Q76 -586 126 -630Q176 -673 241 -694Q306 -715 380 -715Q454 -715 519 -694Q584 -673 634 -630Q684 -586 712 -520Q740 -455 740 -365V-345Q740 -252 712 -184Q684 -116 634 -72Q584 -28 519 -6Q454 15 380 15ZM380 -199Q408 -199 428 -214Q448 -228 459 -260Q470 -293 470 -345V-365Q470 -413 459 -443Q448 -473 428 -487Q408 -501 380 -501Q352 -501 332 -487Q312 -473 301 -443Q290 -413 290 -365V-345Q290 -293 301 -260Q312 -228 332 -214Q352 -199 380 -199ZM1115 15Q1015 15 934 -20Q854 -56 807 -136Q760 -215 760 -345V-365Q760 -458 788 -524Q815 -590 864 -632Q913 -675 978 -695Q1042 -715 1115 -715Q1181 -715 1240 -699Q1300 -683 1346 -648Q1393 -614 1420 -558Q1448 -501 1450 -420H1190Q1185 -468 1163 -484Q1141 -501 1115 -501Q1093 -501 1074 -488Q1054 -475 1042 -446Q1030 -416 1030 -365V-345Q1030 -307 1036 -280Q1042 -252 1054 -234Q1065 -216 1080 -208Q1096 -199 1115 -199Q1142 -199 1164 -215Q1185 -231 1190 -280H1450Q1448 -197 1421 -140Q1394 -84 1348 -50Q1302 -15 1242 0Q1182 15 1115 15ZM1397 0 1645 -700H1909L2157 0H1873L1848 -94H1666L1641 0ZM1717 -286H1796L1757 -460ZM2179 0V-700H2504Q2612 -700 2679 -670Q2746 -641 2778 -585Q2809 -529 2809 -447Q2809 -371 2778 -316Q2746 -262 2679 -233Q2612 -204 2504 -204H2443V0ZM2443 -386H2473Q2514 -386 2530 -404Q2545 -422 2545 -447Q2545 -472 2529 -490Q2513 -508 2473 -508H2443ZM2844 0V-700H3394V-508H3108V-436H3364V-274H3108V-192H3394V0ZM3414 0 3623 -362 3424 -700H3718L3806 -536L3894 -700H4184L3986 -365L4194 0H3898L3802 -191L3706 0Z';
+---
+<svg class="word" viewBox="0 -730 4199 760" aria-hidden="true" focusable="false">
+  <defs>
+    <path id="word-letters" d={LETTERS} />
+    <clipPath id="word-clip"><use href="#word-letters" /></clipPath>
+  </defs>
+  <use class="word__ink" href="#word-letters" />
+  <g clip-path="url(#word-clip)">
+    <path class="word__deep" data-liquid-back />
+    <path class="word__top" data-liquid-front />
+  </g>
+</svg>
+
+<style>
+  .word { display: block; width: 4.199em; height: 0.76em; overflow: visible; }
+  .word__ink { fill: currentColor; }
+  .word__deep { fill: var(--gold); }
+  .word__top { fill: var(--orange); }
+  /* Less motion: the letters only change color. */
+  @media (prefers-reduced-motion: reduce) {
+    .word__ink { transition: fill 0.25s; }
+    :global(.brand:is(:hover, :focus-visible)) .word__ink { fill: var(--orange); }
+  }
+</style>

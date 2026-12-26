@@ -1,0 +1,189 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import ChapterChoice from '../components/ChapterChoice.astro';
+import CopyNumber from '../components/CopyNumber.astro';
+import FactList from '../components/FactList.astro';
+import PlacesMap from '../components/PlacesMap.astro';
+import PrintFan from '../components/PrintFan.astro';
+import Quote from '../components/Quote.astro';
+import { events } from '../data/events';
+import { venues } from '../data/venues';
+import { visit } from '../data/visit';
+import { chapterLinesText, firstPerformance, totals } from '../lib/chapters';
+import { formatDate, siteToday } from '../lib/dates';
+import { placePanels, placesLead } from '../lib/map';
+import { photo } from '../lib/photos';
+
+const today = siteToday();
+const panels = placePanels(events, venues, today);
+const { places, states } = totals(events, venues, today);
+const returning = panels.flatMap((p) => p.places).filter((p) => p.count >= 3).length;
+const hasMemoryCare = panels.some((p) => p.places.some((r) => r.venue.venueType === 'memory-care'));
+const groton = firstPerformance('groton', events, venues, today);
+
+// Only facts Leonardo has supplied (src/data/visit.ts) are shown; a null fact leaves its row out.
+const facts = [
+  { label: 'How long a visit lasts', value: visit.length },
+  { label: 'How many musicians', value: visit.musicians },
+  { label: 'What it costs', value: visit.cost },
+  { label: 'How far ahead to book', value: visit.leadTime },
+  { label: 'Areas we serve', value: visit.areas },
+  { label: 'What your community provides', value: visit.venueProvides },
+  { label: 'After the music', value: visit.afterMusic },
+];
+const hasFacts = facts.some((f) => f.value !== null && f.value.trim() !== '');
+const message = (where: string) => `Hi OCAPEX, I'd like to host a visit at [community name] ${where}. Dates that work: `;
+const quote = visit.quote;
+---
+<Base
+  title="Host a Visit | OCAPEX"
+  description="Bring live student music to your residents, patients or members, in South Florida or around Groton, Massachusetts. Text OCAPEX to plan a visit."
+  current="/host-a-visit.html"
+>
+  <section class="section screen page-head host-head" aria-labelledby="host-title">
+    <div class="container page-head__grid">
+      <div>
+      <h1 id="host-title">Bring live student music to your community</h1>
+      <p class="lead">
+        OCAPEX is a nonprofit run by students. Our musicians play for residents, patients and members in South Florida and Massachusetts. If you plan activities for a community, this page is for you.
+      </p>
+      <div class="host-head__choice">
+        <ChapterChoice id="head-where" question="Where is your community?" action="Text us to host a visit" message={message} />
+        <CopyNumber />
+      </div>
+      </div>
+      <PrintFan
+        photos={[
+          { file: 'gallery/covenant-village-center-senior-facility-memorial-day-concert/2.jpg', alt: 'Student musicians in white shirts and ties talk with a veteran after a Memorial Day concert.' },
+          { file: 'gallery/the-carlisle-palm-beach-concert/4.jpg', alt: 'Four students play cello, violins and viola in a sunlit sitting room.' },
+        ]}
+        caption="the visit goes on after the last piece"
+      />
+    </div>
+  </section>
+
+  <section id="what-a-visit-looks-like" class="section screen visit" aria-labelledby="visit-title">
+    <div class="container visit__grid">
+      <div class="visit__text">
+        <h2 id="visit-title">What a visit looks like</h2>
+        <p class="lead">
+          Student musicians come to your community to perform and interact with the attending residents. Our goal is to meet the needs of your community, so provide details when you text.
+        </p>
+        {hasFacts && (
+          <div class="visit__facts">
+            <h3>The details</h3>
+            <FactList facts={facts} />
+          </div>
+        )}
+      </div>
+      <figure class="print print--tilt-r visit__print">
+        <Image
+          src={photo('home/who-we-are-3.jpg')}
+          alt="Residents, several in wheelchairs, listen as student musicians play strings beside a grand piano in a bright lobby."
+          widths={[360, 540, 720]}
+          sizes="(min-width: 56rem) 26rem, 85vw"
+          loading="lazy"
+          decoding="async"
+        />
+      </figure>
+    </div>
+  </section>
+
+  <section id="places" class="section screen places" aria-labelledby="places-title">
+    <div class="container">
+      <header class="sec-head">
+        <h2 id="places-title">Places that have hosted us</h2>
+        <p class="lead">{placesLead({ places, states, returning })}</p>
+      </header>
+      <PlacesMap events={events} venues={venues} id="host-places" />
+    </div>
+  </section>
+
+  {quote && (
+    <section id="quote" class="section" aria-label="From an activity director">
+      <div class="container">
+        <Quote text={quote.text} attribution={`${quote.name}, ${quote.title}, ${quote.facility}`} />
+      </div>
+    </section>
+  )}
+
+  <section id="book" class="section book" aria-labelledby="book-title">
+    <div class="container book__grid">
+      <div>
+        <h2 id="book-title">How to book</h2>
+        <p>
+          Text {chapterLinesText()}. Choose where your community is and a message opens with the first line written. Specify your community’s name and the dates that work for you, and we will reply as quickly as possible. Replies can take a few days, especially around exams and school breaks.
+        </p>
+      </div>
+      <div>
+        <ChapterChoice id="book-where" question="Where is your community?" action="Text us to host a visit" message={message} />
+        <CopyNumber numberAbove />
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="section screen faq" aria-labelledby="faq-title">
+    <div class="container">
+      <h2 id="faq-title">Frequently asked questions</h2>
+      <div class="faq-list">
+        <div>
+          <h3>Who plays?</h3>
+          <p>Student members of OCAPEX, a <span class="nb">501(c)(3)</span> nonprofit run by students. You can meet the leadership on the <a href="/the-team.html">Team page</a>.</p>
+        </div>
+        {groton && (
+          <div>
+            <h3>Do you play outside South Florida?</h3>
+            <p>Yes. Our second chapter is in Groton, Massachusetts, and played its first concert at {groton.venue.name} on {formatDate(groton.event.date)}.</p>
+          </div>
+        )}
+        <div>
+          <h3>Have you played for people living with dementia?</h3>
+          {hasMemoryCare ? (
+            <p>Yes. Memory care communities are among the places that have hosted us. See them in the <a href="/archive.html?type=memory-care#list">Archive</a>.</p>
+          ) : (
+            <p>Tell us about your residents when you text, and we will plan the visit around them.</p>
+          )}
+        </div>
+        <div>
+          <h3>How do you treat the people you play for?</h3>
+          <p>We play with people, not at them. Read our <a href="/media-standard.html">Media and Dignity Standard</a>.</p>
+        </div>
+        <div>
+          <h3>Can I see where you have played?</h3>
+          <p>Yes. The <a href="/archive.html">Archive</a> lists every performance with its venue and photos.</p>
+        </div>
+        <div>
+          <h3>What if I have a question before I book?</h3>
+          <p>Text us. A quick, informal note is fine. You can also visit the <a href="/contact.html">Contact page</a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .host-head h1 { max-width: 18ch; }
+  .host-head__choice { margin-top: clamp(1.1rem, 3.4svh, 2.25rem); }
+  @media (min-width: 56rem) { .host-head .page-head__grid { grid-template-columns: minmax(0, 8fr) minmax(0, 6fr); } }
+  .places .sec-head { max-width: none; margin-bottom: clamp(0.75rem, 2.4svh, 1.5rem); }
+
+  .visit__grid { display: grid; gap: clamp(2.5rem, 6vw, 5rem); grid-template-columns: minmax(0, 1fr); align-items: center; }
+  @media (min-width: 56rem) {
+    .visit__grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  }
+  .visit__text h2 { margin-bottom: 0.6em; }
+  .visit__text .lead { max-width: 32em; margin: 0; }
+  .visit__facts { margin-top: clamp(1.75rem, 4vw, 2.5rem); }
+  .visit__facts h3 { margin-bottom: 1rem; }
+  .visit__print { justify-self: center; width: 100%; max-width: min(28rem, 56svh); }
+
+  .book__grid { display: grid; gap: clamp(1.75rem, 4vw, 3rem) clamp(2rem, 6vw, 5rem); grid-template-columns: minmax(0, 1fr); align-items: start; }
+  @media (min-width: 56rem) {
+    .book__grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  }
+  .book h2 { margin-bottom: 0.6em; }
+  .book p { max-width: 32em; margin: 0; }
+
+  .faq h2 { margin-bottom: clamp(1.75rem, 4vw, 2.5rem); }
+</style>

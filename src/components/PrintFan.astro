@@ -1,0 +1,63 @@
+---
+/**
+ * Two or three photo prints, dropped one over another beside a page's title: three lie close, each
+ * picture covering part of the ones below it. They are dealt in as
+ * the page opens and spread a little under the pointer. Decoration with alt text: the first loads
+ * with the page, being on its first screen.
+ */
+import { Image } from 'astro:assets';
+import { photo } from '../lib/photos';
+
+interface Props {
+  /** Paths under src/assets/photos/, bottom print first. */
+  photos: { file: string; alt: string; focus?: 'high' | 'low' }[];
+  /** A handwritten line on the top print. */
+  caption?: string;
+}
+const { photos, caption } = Astro.props;
+---
+<div class:list={['fan', `fan--${photos.length}`]}>
+  {photos.map((p, i) => (
+    <figure class="print fan__print">
+      <Image src={photo(p.file)} alt={p.alt} widths={[300, 480, 720]} sizes="(min-width: 56rem) 22rem, 55vw" loading="eager" decoding="async" class:list={[p.focus && `fan__img--${p.focus}`]} />
+      {caption && i === photos.length - 1 && <figcaption class="print__caption">{caption}</figcaption>}
+    </figure>
+  ))}
+</div>
+
+<style>
+  .fan { position: relative; width: min(100%, 34rem, 68svh); min-width: min(100%, 17rem); aspect-ratio: 1.08; justify-self: center; }
+  .fan__print {
+    position: absolute;
+    width: 60%;
+    padding: 0.55rem;
+    background: var(--print-white);
+    box-shadow: var(--shadow-print);
+    transition: translate 0.5s var(--ease-out), rotate 0.5s var(--ease-out);
+  }
+  .fan__print :global(img) { aspect-ratio: 4 / 3; object-fit: cover; }
+  .fan__print :global(.fan__img--high) { object-position: 50% 20%; }
+  .fan__print :global(.fan__img--low) { object-position: 50% 80%; }
+  .fan .print__caption { margin: 0.45rem 0.2rem 0.05rem; }
+  .fan__print:nth-child(1) { left: 0; top: 2%; rotate: -5deg; --out: -0.9rem -0.6rem; --lean: -7deg; }
+  .fan__print:nth-child(2) { right: 0; top: 22%; rotate: 4deg; --out: 0.9rem -0.1rem; --lean: 6deg; }
+  .fan__print:nth-child(3) { left: 9%; bottom: 0; rotate: -1.6deg; --out: -0.2rem 0.8rem; --lean: -1deg; }
+  .fan--3 { aspect-ratio: 1.17; }
+  .fan--3 .fan__print { width: 62%; }
+  .fan--3 .fan__print:nth-child(1) { top: 1%; }
+  .fan--3 .fan__print:nth-child(2) { top: 14%; }
+  .fan--3 .fan__print:nth-child(3) { left: 3%; }
+  .fan--2 { aspect-ratio: 1.2; }
+  .fan--2 .fan__print { width: 66%; }
+  .fan--2 .fan__print:nth-child(2) { top: auto; bottom: 0; --out: 0.8rem 0.5rem; }
+  @media (hover: hover) {
+    .fan:hover .fan__print { translate: var(--out); rotate: var(--lean); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes fan-deal { from { opacity: 0; translate: 2.5rem 2rem; rotate: 9deg; } }
+    .fan__print { animation: fan-deal 0.7s var(--ease-out) 0.12s backwards; }
+    .fan__print:nth-child(2) { animation-delay: 0.22s; }
+    .fan__print:nth-child(3) { animation-delay: 0.32s; }
+  }
+  @media (max-width: 55.99rem) { .fan { width: min(100%, 26rem); justify-self: start; } }
+</style>

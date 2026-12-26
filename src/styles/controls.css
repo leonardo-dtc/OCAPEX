@@ -1,0 +1,259 @@
+/* The controls every page shares: the sliding highlight, pickers, tabs, dropdowns, fold-outs and
+   shelves. Their scripts are in src/scripts (ui.ts starts them all). */
+
+/* ---------- the sliding highlight ---------- */
+/* Its four edges are lengths the browser can animate one by one. The edge in front takes the short
+   time and the one behind the long one, so the pill stretches on its way and gathers on arrival. */
+@property --gt { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --gr { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --gb { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --gl { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.glide, .glow {
+  --fast: 0.22s;
+  --slow: 0.42s;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  clip-path: inset(var(--gt) var(--gr) var(--gb) var(--gl) round var(--g-round, 999px));
+  transition: --gr var(--fast) var(--ease-glide), --gb var(--fast) var(--ease-glide), --gl var(--slow) var(--ease-glide), --gt var(--slow) var(--ease-glide), opacity 0.18s;
+}
+.glide[data-dir='back'], .glow[data-dir='back'] {
+  transition: --gl var(--fast) var(--ease-glide), --gt var(--fast) var(--ease-glide), --gr var(--slow) var(--ease-glide), --gb var(--slow) var(--ease-glide), opacity 0.18s;
+}
+.glide[data-still], .glow[data-still] { transition: opacity 0.18s; }
+.glow { --fast: 0.16s; --slow: 0.32s; z-index: -1; background: var(--glow, var(--tile, var(--paper-deep))); opacity: 0; }
+.glow[data-on] { opacity: 1; }
+[data-glow] { position: relative; isolation: isolate; }
+@media (prefers-reduced-motion: reduce) {
+  .glide, .glow, .glide[data-dir='back'], .glow[data-dir='back'] { transition: opacity 0.18s !important; }
+}
+
+/* ---------- pickers and tabs ---------- */
+.seg { position: relative; display: inline-flex; align-items: center; padding: 3px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); }
+.seg__label { padding: 0 0.5rem 0 0.6rem; font-family: var(--font-hand); font-size: 1.15rem; color: var(--umber); white-space: nowrap; }
+.seg button, .seg__on {
+  padding: 0.5em 1.05em; border: 0; border-radius: 999px; background: transparent; color: var(--ink);
+  font: inherit; font-weight: 700; font-size: var(--step-small); line-height: 1.4; white-space: nowrap;
+}
+.seg button { cursor: pointer; transition: color 0.18s, transform 0.18s var(--ease-pop); }
+@media (hover: hover) { .seg button:hover { color: var(--varnish); } }
+.seg button:active { transform: scale(0.94); }
+.seg button:is([aria-pressed='true'], [aria-selected='true']) { background: var(--ink); color: var(--paper); }
+/* The same labels in paper on ink, uncovered only over the chosen one (scripts/glide.ts). */
+.seg > .glide { display: inline-flex; align-items: center; padding: 3px; background: var(--ink); }
+.glide[hidden] { display: none; }
+.glide .seg__label { visibility: hidden; }
+.seg__on { color: var(--paper); }
+.seg[data-gliding] button:is([aria-pressed='true'], [aria-selected='true']) { background: transparent; color: var(--ink); }
+
+/* On a phone a row of tabs fits the screen: less air, and a long label only as far as its first word. */
+@media (max-width: 24.5rem) { .tabs .seg button, .tabs .seg__on { padding-inline: 0.8em; } }
+/* The team's tabs keep "Notes of Giving (Groton, MA)" whole. */
+@media (max-width: 26rem) { .team-tabs .seg button, .team-tabs .seg__on { padding-inline: 0.55em; } }
+@media (max-width: 23.9rem) { .team-tabs .seg button, .team-tabs .seg__on { font-size: 0.875rem; } }
+@media (max-width: 30rem) { .seg__rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+
+.tabs__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; margin-bottom: clamp(1rem, 2.6svh, 1.75rem); }
+/* Too many tabs for a phone: the row scrolls sideways, out to the screen's edges. */
+.tabs__scroll { max-width: calc(100% + 2 * var(--gutter)); margin-inline: calc(-1 * var(--gutter)); padding: 4px var(--gutter); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.tabs__scroll::-webkit-scrollbar { display: none; }
+.tabs__panel { scroll-margin-top: var(--tabs-top, 5rem); }
+.tabs__panel[hidden] { display: none; }
+.tabs__panel:focus-visible { outline-offset: 6px; }
+@media (scripting: enabled) {
+  /* Before the script has run: already one panel, so nothing jumps. */
+  .tabs:not([data-ready]) .tabs__panel ~ .tabs__panel { display: none; }
+}
+@media (scripting: none) {
+  .tabs__bar .seg { display: none; }
+  .tabs__panel + .tabs__panel { margin-top: 2.5rem; }
+}
+/* A panel's own name: only needed where the tabs are not (no script, or on paper). */
+.tabs__name { margin-bottom: 1rem; }
+@media screen and (scripting: enabled) {
+  .tabs__name { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* Panels of one height, the tallest one's: changing tabs never moves the page. */
+@media screen and (scripting: enabled) and (min-width: 56rem) {
+  .tabs--stack .tabs__panels { display: grid; }
+  .tabs--stack .tabs__panel { grid-area: 1 / 1; min-width: 0; }
+  .tabs--stack .tabs__panel[hidden] { display: block; visibility: hidden; }
+}
+@media print { .tabs .tabs__panel, .tabs .tabs__panel[hidden] { display: block !important; visibility: visible !important; } .tabs__bar .seg { display: none; } }
+
+/* ---------- dropdowns ---------- */
+/* The native select, for readers without the script: the same pill. */
+select, .pick__btn {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 2.75rem;
+  padding: 0.5em 2.3em 0.5em 1.05em;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  font-size: var(--step-small);
+  line-height: 1.3;
+  text-align: left;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+select {
+  background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%232B1E14' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 0.95em center / 12px 8px no-repeat;
+}
+select[hidden] { display: none; }
+.pick { position: relative; display: inline-block; min-width: 0; max-width: 100%; }
+.pick__btn { position: relative; width: 100%; transition: background-color 0.18s, transform 0.18s var(--ease-pop); }
+.pick__value { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick__chevron { position: absolute; right: 0.95em; top: 50%; width: 12px; height: 8px; margin-top: -4px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.24s var(--ease-out); }
+.pick[data-open] .pick__chevron { transform: rotate(180deg); }
+.pick[data-chosen] .pick__btn { background: var(--wash); }
+@media (hover: hover) { .pick__btn:hover { background: var(--paper-deep); } .pick[data-chosen] .pick__btn:hover { background: color-mix(in srgb, var(--wash) 80%, var(--rosin)); } }
+.pick__btn:active { transform: scale(0.98); }
+
+.pick__pop {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 0.45rem);
+  left: 0;
+  display: none;
+  min-width: 100%;
+  width: max-content;
+  max-width: min(23rem, calc(100vw - 2rem));
+  padding: 0.35rem;
+  border-radius: 1.15rem;
+  background: var(--print-white);
+  box-shadow: 0 0 0 1px rgb(43 30 20 / 0.14), 0 2px 6px rgb(43 30 20 / 0.08), 0 18px 44px rgb(43 30 20 / 0.24);
+  transform-origin: 1.5rem 0;
+  opacity: 0;
+  transform: translateY(-0.3rem) scale(0.97);
+  transition: opacity 0.12s, transform 0.12s var(--ease-out), display 0.12s allow-discrete;
+}
+.pick[data-side='up'] .pick__pop { top: auto; bottom: calc(100% + 0.45rem); transform-origin: 1.5rem 100%; transform: translateY(0.3rem) scale(0.97); }
+.pick[data-align='end'] .pick__pop { left: auto; right: 0; }
+.pick[data-open] .pick__pop { display: block; opacity: 1; transform: none; transition: opacity 0.16s, transform 0.22s var(--ease-out), display 0.22s allow-discrete; }
+@starting-style {
+  .pick[data-open] .pick__pop { opacity: 0; transform: translateY(-0.3rem) scale(0.97); }
+  .pick[data-open][data-side='up'] .pick__pop { transform: translateY(0.3rem) scale(0.97); }
+}
+/* Opened from the keyboard: at once. */
+.pick[data-quick] .pick__pop { transition: none; }
+.pick__scroll { display: block; overflow-y: auto; overscroll-behavior: contain; border-radius: 0.85rem; scrollbar-width: thin; scrollbar-color: rgb(43 30 20 / 0.3) transparent; }
+.pick__inner { --g-round: 0.8rem; --glow: var(--wash); position: relative; isolation: isolate; display: block; }
+.pick__list { display: block; }
+.pick__opt { display: grid; grid-template-columns: 0.9rem minmax(0, 1fr) auto; align-items: center; gap: 0 0.65rem; min-height: 2.5rem; padding: 0.45rem 0.85rem 0.45rem 0.7rem; font-weight: 600; font-size: var(--step-small); line-height: 1.25; color: var(--ink); cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+.pick__tick { width: 0.9rem; fill: none; stroke: var(--varnish); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transform: scale(0.6); transition: opacity 0.15s, transform 0.2s var(--ease-pop); }
+.pick__opt[aria-selected='true'] { font-weight: 800; }
+.pick__opt[aria-selected='true'] .pick__tick { opacity: 1; transform: none; }
+.pick__note { font-weight: 500; font-variant-numeric: tabular-nums; color: var(--umber); }
+@media (pointer: coarse) { .pick__opt { min-height: 2.85rem; } }
+
+/* ---------- fold-outs ---------- */
+/* A <details class="fold">: its own plus sign, which turns into a minus, and contents that open to
+   their full height. Browsers that cannot animate to "auto" open it at once. */
+:root { interpolate-size: allow-keywords; }
+.fold > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1rem; list-style: none; cursor: pointer; transition: color 0.18s; -webkit-tap-highlight-color: transparent; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after {
+  content: '';
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background:
+    linear-gradient(currentColor, currentColor) center / 0.8rem 2px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2px 0.8rem no-repeat,
+    var(--fold, transparent);
+  transition: background-size 0.24s var(--ease-out), background-color 0.18s, transform 0.3s var(--ease-out);
+}
+.fold[open] > summary::after { background-size: 0.8rem 2px, 2px 0, auto; transform: rotate(180deg); }
+@media (hover: hover) { .fold > summary:hover { color: var(--varnish); } .fold > summary:hover::after { background-color: var(--wash); } }
+.fold > summary:active::after { transform: scale(0.9); }
+.fold::details-content { block-size: 0; overflow: clip; opacity: 0; transition: block-size 0.34s var(--ease-out), opacity 0.22s, content-visibility 0.34s allow-discrete; }
+.fold[open]::details-content { block-size: auto; opacity: 1; }
+
+/* ---------- sheets ---------- */
+/* A <dialog class="sheet">: it rises a little into place over the page, which dims and softens. */
+.sheet {
+  width: min(30rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  padding: clamp(1.4rem, 4vw, 2.25rem);
+  border: 0;
+  border-radius: 1.6rem;
+  background: var(--print-white);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px rgb(43 30 20 / 0.1), 0 30px 80px rgb(18 13 9 / 0.4);
+  overscroll-behavior: contain;
+  opacity: 0;
+  transform: translateY(0.9rem) scale(0.97);
+  transition: opacity 0.16s, transform 0.16s var(--ease-out), overlay 0.2s allow-discrete, display 0.2s allow-discrete;
+}
+.sheet[open] { opacity: 1; transform: none; transition: opacity 0.2s, transform 0.42s var(--ease-out), overlay 0.42s allow-discrete, display 0.42s allow-discrete; }
+.sheet::backdrop { background: rgb(18 13 9 / 0); transition: background-color 0.2s, backdrop-filter 0.2s, overlay 0.2s allow-discrete, display 0.2s allow-discrete; }
+.sheet[open]::backdrop { background: rgb(18 13 9 / 0.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition-duration: 0.35s; }
+@starting-style {
+  .sheet[open] { opacity: 0; transform: translateY(1.4rem) scale(0.96); }
+  .sheet[open]::backdrop { background: rgb(18 13 9 / 0); -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); }
+}
+@media (prefers-reduced-motion: reduce) { .sheet, .sheet[open] { transform: none; } }
+@media (prefers-reduced-transparency: reduce) { .sheet[open]::backdrop { background: rgb(18 13 9 / 0.75); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* ---------- shelves ---------- */
+.round-btn {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 0.18s, color 0.18s, opacity 0.18s, transform 0.18s var(--ease-pop);
+}
+.round-btn svg { width: 1.35rem; height: 1.35rem; fill: currentColor; }
+.round-btn .line { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) { .round-btn:hover:not(:disabled) { background: var(--ink); color: var(--paper); } }
+.round-btn:active:not(:disabled) { transform: scale(0.93); }
+.round-btn:disabled { opacity: 0.28; cursor: default; }
+
+/* The row runs out to both edges of the window, so nothing is cut off short of them. */
+.shelf { --bleed: max(var(--gutter), (100vw - var(--wrap)) / 2); }
+.shelf__row {
+  display: flex;
+  gap: var(--shelf-gap, 1.25rem);
+  margin: 0 calc(-1 * var(--bleed, 0.5rem));
+  padding: var(--shelf-pad, 0.75rem) var(--bleed, 0.5rem);
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--bleed, 0.5rem);
+  scrollbar-width: none;
+}
+.shelf__row::-webkit-scrollbar { display: none; }
+.shelf__row > * { flex: 0 0 var(--shelf-item, 18rem); min-width: 0; scroll-snap-align: start; }
+.shelf__foot { display: none; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.6rem; }
+.shelf[data-over] .shelf__foot { display: flex; }
+.shelf__btns { display: flex; gap: 0.6rem; }
+/* A shelf of photos: the arrows lie on the photos themselves, one at each end. */
+.photo-shelf { --shelf-item: var(--thumb, 13rem); --shelf-gap: 0.6rem; --shelf-pad: 0.4rem; position: relative; }
+.photo-shelf .shelf__track { display: none; }
+.photo-shelf[data-over] .shelf__foot { display: block; margin: 0; }
+.photo-shelf .round-btn { position: absolute; top: 50%; margin-top: -1.375rem; border: 0; background: var(--print-white); box-shadow: 0 0 0 1px rgb(43 30 20 / 0.12), 0 6px 20px rgb(43 30 20 / 0.28); }
+.photo-shelf .round-btn:disabled { opacity: 0; pointer-events: none; }
+.photo-shelf [data-prev] { left: -0.6rem; }
+.photo-shelf [data-next] { right: -0.6rem; }
+.shelf__track { position: relative; flex: 0 1 9rem; height: 4px; border-radius: 4px; background: rgb(43 30 20 / 0.16); overflow: hidden; }
+.shelf__track::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: calc(var(--size, 0.3) * 100%);
+  border-radius: inherit;
+  background: var(--varnish);
+  translate: calc(var(--at, 0) * (100% / var(--size, 0.3) - 100%)) 0;
+}

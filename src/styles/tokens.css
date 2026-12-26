@@ -1,0 +1,70 @@
+/* Visual Essay tokens. Hex values are fixed by the design spec (2026-11-28, section 3). */
+:root {
+  /* The two grounds a page's sections take in turn (global.css), so that no line has to part them. */
+  --paper: #F6EFE4;
+  --paper-deep: #ECDFC9;
+  /* Text, outlines and control borders; also the one dark band (footer, Give). */
+  --ink: #2B1E14;
+  /* Secondary text and every handwritten note. */
+  --umber: #5B4433;
+  /* Concerts in care communities, the primary button, counted numbers. */
+  --varnish: #8C2F23;
+  /* Varnish darkened with ink: the primary button's hover and pressed fill. */
+  --varnish-deep: color-mix(in srgb, var(--varnish) 72%, var(--ink));
+  /* Concerts on public stages and the pencil underline. About 3:1 on paper: never text. */
+  --rosin: #B9772E;
+  /* Rosin thinned with paper: the highlighter behind text links and marked phrases. */
+  --wash: #E9CFA6;
+  /* Only on the ink band. */
+  --stage: #120D09;
+  --spotlight: #F2C48D;
+  --house-text: #F4EBDD;
+  /* The white border of a photo print. */
+  --print-white: #FFFAF2;
+  /* The logo only (src/assets/logo), tuned to sit on paper: its orange, leaf and ring. Never text. */
+  --orange: #DF7E2B;
+  --leaf: #4A6B3A;
+  --gold: #E3A23C;
+
+  --rule: rgb(43 30 20 / 0.25);
+  --rule-soft: rgb(43 30 20 / 0.18);
+
+  /* A card and a photo print: the same corner and the same shadow wherever one appears. */
+  --round: 1.4rem;
+  --shadow-card: 0 0 0 1px rgb(43 30 20 / 0.1), 0 6px 18px rgb(43 30 20 / 0.07);
+  --shadow-print: 0 2px 0 rgb(43 30 20 / 0.08), 0 14px 34px rgb(43 30 20 / 0.18);
+
+  /* Golos Text for everything; Mynerve for handwritten notes only, never body text or controls. */
+  --font-sans: var(--font-golos), 'Helvetica Neue', Arial, sans-serif;
+  --font-hand: var(--font-mynerve), 'Bradley Hand', 'Segoe Print', cursive;
+
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  /* A small overshoot, for things that lift, swell and press. */
+  --ease-pop: cubic-bezier(.3, 1.5, .5, 1);
+
+  /* On-screen movement: the sliding highlights, whose leading edge runs ahead of the trailing one. */
+  --ease-glide: cubic-bezier(.5, 0, .1, 1);
+
+  /* Type scale. Headings are modest, 800 and only a little tight: visitors found the first, very big
+     ones too much (Leonardo, 2026-12-22). Body 400 at 18px. The large steps also follow the window's
+     height, so that a section keeps to one screen on a short laptop. */
+  --step-display: clamp(2rem, min(3.7vw, 6.4svh), 3rem);
+  --step-h2: clamp(1.6rem, min(2.75vw, 4.5svh), 2.2rem);
+  --step-h3: 1.35rem;
+  --step-h4: 1.2rem;
+  /* Big reading text: the story, the numbers paragraph. */
+  --step-big: clamp(1.15rem, min(1.95vw, 3.2svh), 1.7rem);
+  --step-lead: clamp(1.125rem, 1.4vw, 1.25rem);
+  --step-body: 1.125rem;
+  --step-small: 0.9375rem;
+  --step-hand: 1.3rem;
+
+  --measure: 68ch;
+  --gutter: clamp(1rem, 4vw, 3rem);
+  --wrap: 77.5rem;
+  --space-section: clamp(3.25rem, min(9vw, 9svh), 7rem);
+  --header-h: 4.5rem;
+  /* What is left of the window under the header: one section's worth. */
+  --screen: calc(100svh - var(--header-h));
+}

@@ -1,0 +1,63 @@
+---
+// One per page. Behavior lives in src/scripts/lightbox.ts.
+---
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden>
+  <button class="lightbox-close" id="lightboxClose" type="button" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+  <button class="lightbox-nav lightbox-prev" id="lightboxPrev" type="button" aria-label="Previous photo"><span aria-hidden="true">&#10094;</span></button>
+  <button class="lightbox-nav lightbox-next" id="lightboxNext" type="button" aria-label="Next photo"><span aria-hidden="true">&#10095;</span></button>
+  <p class="lightbox-count" id="lightboxCount" aria-live="polite"></p>
+  <figure class="lightbox-figure">
+    <img alt="Selected photo" id="lightboxImage" width="1600" height="1067" />
+    <figcaption id="lightboxCaption"></figcaption>
+  </figure>
+</div>
+
+<style>
+  .lightbox { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: rgb(18 13 9 / 0.94); }
+  .lightbox[hidden] { display: none; }
+  .lightbox-figure { margin: 0; max-width: 92vw; max-height: 92vh; text-align: center; color: var(--house-text); }
+  /* The photo's box is its full size from the start (--ratio and --natural come from the thumbnail),
+     and the thumbnail fills it until the large photo arrives. */
+  .lightbox-figure img {
+    display: block;
+    width: min(92vw, 80vh * var(--ratio, 1.5), var(--natural, 1600px));
+    height: auto;
+    margin-inline: auto;
+    aspect-ratio: var(--ratio, 1.5);
+    background: center / 100% 100% no-repeat;
+  }
+  .lightbox[inert] { pointer-events: none; }
+  /* A finger moves between photos sideways; pinching to zoom stays the browser's. */
+  .lightbox { touch-action: pan-y pinch-zoom; }
+  .lightbox-count { position: absolute; top: 1rem; left: 1.25rem; margin: 0; line-height: 3rem; font-weight: 600; font-size: var(--step-small); font-variant-numeric: tabular-nums; color: var(--house-text); }
+  .lightbox-count:empty { display: none; }
+  .lightbox-figure figcaption { margin-top: 0.75rem; font-family: var(--font-hand); font-size: var(--step-hand); line-height: 1.2; }
+  .lightbox button {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    padding: 0;
+    border: 2px solid rgb(244 235 221 / 0.6);
+    border-radius: 50%;
+    background: var(--stage);
+    color: var(--house-text);
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color 0.18s, transform 0.18s var(--ease-pop);
+  }
+  .lightbox button:hover { border-color: var(--spotlight); }
+  .lightbox button:active { transform: scale(0.92); }
+  .lightbox button[hidden] { display: none; }
+  .lightbox-close { top: 1rem; right: 1rem; }
+  .lightbox-prev { left: 1rem; top: 50%; }
+  .lightbox-next { right: 1rem; top: 50%; }
+  .lightbox :focus-visible { outline-color: var(--spotlight); box-shadow: 0 0 0 2px var(--stage); }
+</style>
+
+<script>
+  import { initLightbox } from '../scripts/lightbox';
+  initLightbox(document);
+</script>

@@ -1,0 +1,253 @@
+---
+/**
+ * The essay chart: one dot per performance and per upcoming or tentative event, mentorship excluded.
+ * It keeps to one screen: the words at the left (the slot, a note on the view, what the dots mean),
+ * the picture at the right. Every dot is in the HTML with its label. essay.ts lays them out, builds
+ * the years once when the chart is first seen, and moves the dots between the year, kind-of-place
+ * and map views; on the map a place's dots become one, sized by its visits. Without JavaScript the picture is hidden and the notes tell the same story; the
+ * Archive's list has every performance.
+ */
+import { events } from '../../data/events';
+import { venues } from '../../data/venues';
+import { formatDate, siteToday } from '../../lib/dates';
+import { dotLabel, dotMark, dotNote, essayDots, mapGeometry, placeLine } from '../../lib/essay';
+import { essayNotes } from '../../lib/essay-notes';
+import { regionMaps } from '../../lib/map';
+import { serializeLd } from '../../lib/seo';
+
+interface Props {
+  /** Distinguishes ids when there is more than one chart. */
+  id?: string;
+  /** What readers without JavaScript are told: where every performance is listed. */
+  listed: 'below' | 'archive';
+}
+const { id = 'essay', listed } = Astro.props;
+
+const today = siteToday();
+const regions = regionMaps(events, venues, today);
+const dots = essayDots(events, venues, regions, today);
+const geo = mapGeometry(regions);
+const fl = regions.find((r) => r.id === 'south-florida')!;
+const ma = regions.find((r) => r.id === 'massachusetts')!;
+
+const played = dots.filter((d) => d.status === 'played');
+const away = dots.find((d) => d.region !== 'fl');
+const notes = essayNotes(events, venues, regions, today);
+
+/* ---- Find a place: every place we have played, most visits first ---- */
+const visits = new Map<string, number>();
+for (const d of played) visits.set(d.venue, (visits.get(d.venue) ?? 0) + 1);
+const placeOptions = [...visits.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
+// The layout needs the dots and the map's shape, not its outlines (those are drawn below).
+const model = serializeLd({
+  dots: dots.map(({ i, date, year, kind, care, status, region, pin, k, venue, city, state }) => ({ i, date, year, kind, care, status, region, pin, k, venue, city, state })),
+  geo: { fl: { w: geo.fl.w, h: geo.fl.h, paths: [] }, ma: { w: geo.ma.w, h: geo.ma.h, paths: [] }, crop: geo.crop, enlarge: geo.enlarge },
+});
+const box = (r: { x: number; y: number; w: number; h: number }) => `${r.x} ${r.y} ${r.w} ${r.h}`;
+---
+<div class="essay" data-essay id={id}>
+  <div class="essay__intro">
+    <slot />
+    <div class="essay__notes" aria-live="polite">
+      {(['year', 'kind', 'map'] as const).map((v) => (
+        <div class="essay__note" data-note={v}>{notes[v].map((p) => <p>{p}</p>)}</div>
+      ))}
+    </div>
+    <slot name="after" />
+  </div>
+
+  <ul class="essay__legend" aria-label="What the dots mean">
+    <li><span class="dot" aria-hidden="true"></span>In a care community</li>
+    <li><span class="dot dot--stage" aria-hidden="true"></span>On a public stage</li>
+    {dots.some((d) => d.status === 'maybe') && <li><span class="dot dot--hollow" aria-hidden="true"></span>Still to be confirmed</li>}
+    {dots.some((d) => d.status === 'next') && <li><span class="dot dot--ring" aria-hidden="true"></span>Our next concert</li>}
+  </ul>
+
+    <div class="graphic" hidden>
+      <div class="g-bar">
+        <div class="seg" role="group" aria-label="Group the dots by">
+          <span class="seg__label" aria-hidden="true">group by</span>
+          <button type="button" data-view="year" aria-pressed="true">Year</button>
+          <button type="button" data-view="kind" aria-pressed="false">Type</button>
+          <button type="button" data-view="map" aria-pressed="false">Map</button>
+          <span class="glide" data-glide aria-hidden="true" hidden><span class="seg__label">group by</span><span class="seg__on">Year</span><span class="seg__on">Type</span><span class="seg__on">Map</span></span>
+        </div>
+        <label class="find">
+          <span class="sr-only">Find a place</span>
+          <select data-place>
+            <option value="">Find a place (all {placeOptions.length})</option>
+            {placeOptions.map(([name, n]) => <option value={name} data-label={name} data-note={n}>{name} ({n})</option>)}
+          </select>
+        </label>
+        <button type="button" class="replay" data-replay hidden>
+          <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M6 4 L16 10 L6 16 Z" /></svg>
+          Replay
+        </button>
+      </div>
+
+      <div class="g-stage" role="group" aria-label="Every OCAPEX performance, one dot each. Use the arrow keys to move between dots, and Enter to light up every visit to that place or to clear them.">
+        <div class="g-map" aria-hidden="true">
+          <svg class="m-main" viewBox={box(geo.crop)} preserveAspectRatio="none" focusable="false">
+            {fl.paths.map((d) => <path d={d} />)}
+          </svg>
+          <div class="m-frame m-frame--dash"></div>
+          <div class="m-lead"></div>
+          <div class="m-lead"></div>
+          <svg class="m-inset" viewBox={box(geo.enlarge)} preserveAspectRatio="none" focusable="false">
+            {fl.paths.map((d) => <path d={d} />)}
+          </svg>
+          <svg class="m-ma" viewBox={`0 0 ${ma.width} ${ma.height}`} preserveAspectRatio="none" focusable="false">
+            {ma.paths.map((d) => <path d={d} />)}
+          </svg>
+        </div>
+        <div class="g-labels" aria-hidden="true">
+          <div class="lab lab-panel" data-lab="main">South Florida</div>
+          <div class="lab lab-panel" data-lab="inset" data-narrow="Delray and Boca Raton, enlarged">Delray Beach and Boca Raton, enlarged</div>
+          <div class="lab lab-panel" data-lab="ma">Massachusetts</div>
+          {away && <div class="lab lab-ma" data-lab="away">{away.city},<br />Massachusetts</div>}
+        </div>
+        <div class="g-dots">
+          {dots.map((d) => (
+            <button
+              type="button"
+              class:list={['dot-btn', dotMark(d)]}
+              tabindex={d.i === 0 ? 0 : -1}
+              data-i={d.i}
+              data-when={formatDate(d.date)}
+              data-title={d.title}
+              data-place={placeLine(d)}
+              data-note={dotNote(d).toLowerCase()}
+              aria-label={dotLabel(d)}
+            ><i></i></button>
+          ))}
+        </div>
+      </div>
+
+      <div class="g-read" aria-live="polite">
+        <p class="g-read__idle">Hover over a dot to see the concert details. Click it to show every visit to the same place.</p>
+      </div>
+    </div>
+
+  <noscript><p class="essay__noscript">The chart needs JavaScript. {listed === 'below' ? 'Every performance is listed below.' : <>Every performance is listed in <a href="/archive.html">the Archive</a>.</>}</p></noscript>
+  <script type="application/json" data-essay-model set:html={model} />
+</div>
+
+<script>
+  import { initEssay } from '../../scripts/essay';
+  document.querySelectorAll<HTMLElement>('[data-essay]').forEach((el) => initEssay(el));
+</script>
+
+<style>
+  .essay { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem clamp(2rem, 4.5vw, 4.5rem); }
+  .essay__intro > :global(p:not([class*="more"])) { margin: 0; }
+  .essay__notes { margin-top: clamp(1rem, 3svh, 1.6rem); }
+  .essay__note p { margin: 0; max-width: 34em; font-size: 1.0625rem; line-height: 1.45; }
+  .essay__note p + p { margin-top: 0.6em; color: var(--umber); }
+  .essay[data-ready] .essay__note + .essay__note { margin-top: 0; }
+  .essay__note + .essay__note { margin-top: 0.9rem; }
+  /* Before the script has run: already one note, and the chart's place held open, so nothing moves. */
+  @media (scripting: enabled) {
+    .essay:not([data-ready], [data-off]) .essay__note ~ .essay__note { display: none; }
+    .essay:not([data-ready], [data-off]) .graphic[hidden] { display: flex; visibility: hidden; }
+  }
+  /* The next view's note takes the place of the last. */
+  .essay__note { transition: opacity 0.35s var(--ease-out), translate 0.35s var(--ease-out); }
+  @starting-style { .essay[data-ready] .essay__note { opacity: 0; translate: 0 0.5rem; } }
+  .essay__legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; max-width: 40rem; font-size: var(--step-small); line-height: 1.35; color: var(--umber); }
+  .essay__legend li { display: grid; grid-template-columns: 1.5em 1fr; align-items: baseline; }
+  .essay__legend .dot { --dot: 1em; transform: translateY(0.14em); }
+  .essay__noscript { margin: 0; color: var(--umber); }
+
+  .graphic { display: flex; flex-direction: column; min-width: 0; height: min(38rem, 84svh); min-height: 27rem; }
+  .graphic[hidden] { display: none; }
+  /* Side by side the chart is exactly what one screen holds. */
+  @media (min-width: 62rem) and (orientation: landscape) {
+    .essay { grid-template-columns: minmax(0, 20.5rem) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; height: max(29rem, min(48rem, var(--screen) - 11svh - 2px)); }
+    .essay__intro { align-self: center; }
+    .graphic { grid-column: 2; grid-row: 1 / span 2; height: 100%; min-height: 0; }
+  }
+
+  /* Without the script no chart is drawn and every note shows, so the height is the words' own. */
+  @media (scripting: none) { .essay { height: auto; grid-template-rows: auto; } .essay__legend { align-content: start; } }
+
+  .g-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; flex: none; }
+  .find :global(.pick) { width: 15.5rem; }
+  .replay {
+    display: inline-flex; align-items: center; gap: 0.4rem; margin-left: auto; padding: 0.4em 0.2em; border: 0; background: none; color: var(--ink);
+    font: inherit; font-weight: 700; font-size: var(--step-small); cursor: pointer;
+    background-image: linear-gradient(var(--rosin), var(--rosin)), linear-gradient(var(--wash), var(--wash));
+    background-repeat: no-repeat; background-position: 0 100%, 0 100%; background-size: 100% 3px, 100% 0;
+    transition: background-size 0.2s var(--ease-out), transform 0.18s var(--ease-pop);
+  }
+  .replay svg { fill: var(--varnish); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; transition: transform 0.2s var(--ease-pop); }
+  @media (hover: hover) {
+    .replay:hover { background-size: 100% 3px, 100% 100%; }
+    .replay:hover svg { transform: translateX(2px) scale(1.15); }
+  }
+  .replay:focus-visible { background-size: 100% 3px, 100% 100%; }
+  .replay:active { transform: scale(0.96); }
+  .replay[hidden] { display: none; }
+
+  .g-stage { position: relative; flex: 1 1 auto; min-height: 0; margin-top: 0.5rem; }
+  .g-map, .g-labels, .g-dots { position: absolute; inset: 0; }
+  .g-map, .g-labels { pointer-events: none; }
+  .g-labels { overflow: clip; }
+  .g-map svg { position: absolute; left: 0; top: 0; overflow: hidden; }
+  .g-map path { fill: var(--tile); stroke: var(--umber); stroke-width: 1.2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .g-map .m-main { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 38%); mask-image: linear-gradient(to right, transparent 0, #000 38%); }
+  .g-map .m-inset { background: var(--ground); }
+  .m-frame { position: absolute; border: 1px dashed var(--umber); }
+  .m-lead { position: absolute; height: 0; border-top: 1px dashed var(--umber); transform-origin: 0 0; }
+  /* Only essay.ts moves the dots. No CSS transition on them, not even reduced motion's 0.01ms one,
+     so a dot measures where it is drawn and the tooltip can follow it. */
+  .g-dots :global(.dot-btn) { position: absolute; left: 0; top: 0; will-change: transform; transition: none !important; }
+  /* On the map a place is one dot: the others have slid under it. */
+  .g-dots :global(.dot-btn[data-merged]) { visibility: hidden; }
+  .g-dots.has-sel :global(.dot-btn:not(.is-sel) i) { opacity: 0.2; }
+  .g-dots :global(.dot-btn.is-sel) { z-index: 3; }
+  .g-dots :global(.dot-btn.is-sel i) { box-shadow: inset 0 0 0 calc(1.6px / var(--s)) var(--ink), 0 0 0 calc(2.5px / var(--s)) var(--ground), 0 0 0 calc(4.5px / var(--s)) var(--ink); }
+  .g-dots :global(.dot-btn.is-sel.is-maybe i) { box-shadow: 0 0 0 calc(2.5px / var(--s)) var(--ground), 0 0 0 calc(4.5px / var(--s)) var(--ink); }
+  .g-dots :global(.dot-btn.is-sel.is-next i) { box-shadow: inset 0 0 0 calc(3.5px / var(--s)) var(--varnish), 0 0 0 calc(2.5px / var(--s)) var(--ground), 0 0 0 calc(4.5px / var(--s)) var(--ink); }
+
+  .g-labels :global(.lab) { position: absolute; left: 0; top: 0; white-space: nowrap; opacity: 0; will-change: opacity; }
+  /* Like the dots, the labels and the map's pieces are placed only by essay.ts: no CSS transition,
+     not even reduced motion's 0.01ms, so nothing is ever drawn where it was. */
+  .g-labels :global(.lab), .g-map > * { transition: none !important; }
+  .g-labels :global(.lab-year) { font-weight: 900; font-size: clamp(1rem, 1.7vw, 1.5rem); letter-spacing: -0.03em; transform: translate(-50%, 0); }
+  .g-labels :global(.lab-count) { font-family: var(--font-hand); color: var(--umber); font-size: clamp(1.05rem, 1.5vw, 1.4rem); line-height: 1; text-align: center; transform: translate(-50%, -100%); }
+  .g-labels :global(.lab-kind) { font-weight: 700; font-size: clamp(0.8rem, 1.15vw, 1rem); line-height: 1.05; letter-spacing: -0.01em; text-align: right; transform: translate(-100%, -50%); }
+  .g-labels :global(.lab-kcount) { font-family: var(--font-hand); color: var(--umber); font-size: clamp(1rem, 1.4vw, 1.3rem); line-height: 1; transform: translate(0, -50%); }
+  .g-labels :global(.lab-note) { font-family: var(--font-hand); color: var(--umber); font-size: clamp(1rem, 1.4vw, 1.3rem); line-height: 1.05; white-space: normal; }
+  .g-labels :global(.lab-panel) { font-weight: 600; font-size: clamp(0.75rem, 1vw, 0.875rem); line-height: 1.2; color: var(--umber); white-space: normal; }
+  .g-labels :global(.lab-place) { font-family: var(--font-hand); font-size: clamp(0.95rem, 1.3vw, 1.2rem); line-height: 1; color: var(--ink); transform: translate(0, -50%); white-space: nowrap; }
+  .g-labels :global(.lab-place.is-left) { transform: translate(-100%, -50%); }
+  .g-labels :global(.lab-ma) { font-family: var(--font-hand); color: var(--varnish); font-size: clamp(1rem, 1.4vw, 1.3rem); line-height: 1.02; transform: translate(0, -50%); }
+  .g-labels :global(.lab-ma.is-narrow) { font-size: 0.8rem; }
+  .g-labels :global(.lab-ma)::before { content: ''; position: absolute; right: 100%; top: 50%; width: var(--lead, 20px); height: 1.5px; margin-right: 4px; border-radius: 2px; background: var(--varnish); }
+
+  .g-read { flex: none; min-height: 4.6rem; margin-top: 0.5rem; padding: 0.7rem 1.1rem 0.75rem; border-radius: 1.1rem; background: var(--tile); font-size: var(--step-small); line-height: 1.35; }
+  .g-read:has(.g-read__idle) { display: grid; align-content: center; }
+  .g-read__idle { margin: 0; font-family: var(--font-hand); font-size: 1.25rem; color: var(--umber); }
+  .g-read :global(h4) { display: inline; margin: 0; font-size: 1.15rem; }
+  .g-read :global(.rd-meta) { margin-left: 0.5em; color: var(--umber); }
+  .g-read :global(.rd-list) { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 4px 0 0; padding: 0; list-style: none; max-height: 3.9em; overflow: auto; font-variant-numeric: tabular-nums; }
+  .g-read :global(.rd-list li) { white-space: nowrap; }
+  .g-read :global(.rd-list em) { font-style: normal; color: var(--umber); }
+  .g-read :global(.rd-clear) {
+    float: right; margin-left: 12px; padding: 0.2em 0.8em; border: 2px solid var(--ink); border-radius: 999px; background: transparent; color: var(--ink);
+    font: inherit; font-weight: 700; font-size: 0.875rem; cursor: pointer; transition: background-color 0.18s, color 0.18s, transform 0.18s var(--ease-pop);
+  }
+  @media (hover: hover) { .g-read :global(.rd-clear:hover) { background: var(--ink); color: var(--paper); } }
+  .g-read :global(.rd-clear:active) { transform: scale(0.94); }
+
+  @media (max-width: 49.99rem) {
+    .g-bar .seg__label { display: none; }
+    .g-bar :global(.seg button), .g-bar :global(.seg__on) { padding: 0.5em 0.8em; font-size: 0.875rem; }
+    .find { flex: 1 1 9rem; }
+    .find :global(.pick) { width: 100%; }
+    .replay { font-size: 0.875rem; }
+    .g-read { min-height: 4.25rem; font-size: 0.875rem; }
+    .g-read__idle { font-size: 1.1rem; }
+  }
+</style>

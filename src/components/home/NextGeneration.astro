@@ -1,0 +1,74 @@
+---
+import { getImage } from 'astro:assets';
+import Button from '../Button.astro';
+import Quote from '../Quote.astro';
+import { events } from '../../data/events';
+import { people } from '../../data/people';
+import { venues } from '../../data/venues';
+import { formatDate } from '../../lib/dates';
+import { cityState } from '../../lib/essay';
+import { photo } from '../../lib/photos';
+import clip from '../../assets/photos/mentorship/first-session.mp4';
+
+const poster = await getImage({ src: photo('mentorship/first-session-poster.jpg'), format: 'webp', width: 544 });
+
+// Leo's words, verbatim from his story in people.ts (tests/site/home.test.ts checks this).
+const quote =
+  'Some of them step onto a stage for the first time through our organization, starting out shy and timid. As they progress performance after performance, the hesitation begins slipping away and their true selves start to shine.';
+
+const session = events
+  .filter((e) => e.type === 'mentorship' && e.status === 'confirmed')
+  .sort((a, b) => (a.date < b.date ? -1 : 1))[0];
+const venue = session && venues.find((v) => v.id === session.venueId);
+const city = venue && cityState(venue);
+const caption = session
+  ? `First Music Mentorship session${city ? `, ${city}` : ''}, ${formatDate(session.date)}.`
+  : 'A Music Mentorship session.';
+const hasJunior = people.some((p) => p.group === 'junior');
+---
+<section class="next-gen section screen" data-section="next-gen" aria-labelledby="next-gen-title">
+  <div class="container next-gen__grid">
+    <div class="next-gen__copy">
+      <h2 id="next-gen-title">Students teaching students</h2>
+      <Quote text={quote} attribution="Leonardo Carvalho, founder" />
+      {session && (
+        <p class="next-gen__fact">
+          <span class="square" aria-hidden="true"></span>
+          The first Music Mentorship session was{city && ` in ${city},`} on {formatDate(session.date)}.
+        </p>
+      )}
+      <p class="next-gen__more">
+        This program brought members of every age into one room for free instrumental coaching.{' '}
+        {hasJunior && <>Younger members lead as well, through our <a href="/the-team.html">Junior Team</a>.</>}
+      </p>
+      <p class="next-gen__cta"><Button href="/join.html" variant="outline">Join as a musician or mentor</Button></p>
+    </div>
+    <figure class="print print--tilt-r next-gen__video">
+      <video
+        controls
+        playsinline
+        preload="none"
+        poster={poster.src}
+        src={clip}
+        width="544"
+        height="624"
+        aria-label="Silent clip from the first Music Mentorship session: OCAPEX mentors coaching younger violin and cello students"
+      ></video>
+      <figcaption class="print__caption">{caption}</figcaption>
+    </figure>
+  </div>
+</section>
+
+<style>
+  .next-gen__grid { display: grid; gap: clamp(2.5rem, 6vw, 5rem); grid-template-columns: minmax(0, 1fr); align-items: center; }
+  @media (min-width: 56rem) {
+    .next-gen__grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  }
+  .next-gen__copy h2 { margin-bottom: clamp(1rem, 3svh, 2.25rem); }
+  .next-gen__fact { margin: clamp(1rem, 3svh, 1.8rem) 0 0; max-width: 34em; }
+  .next-gen__fact .square { --dot: 0.8em; margin-right: 0.35em; }
+  .next-gen__more { margin: 0.75em 0 0; max-width: 36rem; }
+  .next-gen__cta { margin: clamp(1rem, 3svh, 2rem) 0 0; }
+  .next-gen__video { justify-self: center; width: 100%; max-width: clamp(17rem, 52svh, 26rem); }
+  .next-gen__video video { aspect-ratio: 544 / 624; background: var(--ink); }
+</style>

@@ -1,0 +1,221 @@
+---
+import { Image, getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Button from '../components/Button.astro';
+import { chapters } from '../data/chapters';
+import { events } from '../data/events';
+import { venues } from '../data/venues';
+import firstSessionVideo from '../assets/photos/mentorship/first-session.mp4';
+import type { OcEvent } from '../data/types';
+import { pastConfirmed } from '../lib/archive';
+import { chapterCounts, chapterLabel, chapterOf, firstPerformance } from '../lib/chapters';
+import { formatDate, siteToday } from '../lib/dates';
+import { placeLine } from '../lib/essay';
+import { eventPhotos, photo } from '../lib/photos';
+
+const today = siteToday();
+// The first screen's list: each program in a few words, leading down to its section.
+const PROGRAMS = [
+  { id: 'performances', name: 'Community performances', line: 'Live music in senior living, memory care and hospitals' },
+  { id: 'benefit-concerts', name: 'Benefit concerts', line: 'Full programs that raise money for our partners' },
+  { id: 'mentorship', name: 'Music Mentorship', line: 'Older students coaching younger ones' },
+  { id: 'chapters', name: 'Chapters', line: 'OCAPEX in new places' },
+];
+const past = pastConfirmed(events, today);
+const venueOf = (e: OcEvent) => venues.find((v) => v.id === e.venueId)!;
+const caption = (e: OcEvent) => {
+  const v = venueOf(e);
+  return `${placeLine({ venue: v.name, city: v.city, state: v.state })}. ${formatDate(e.date)}.`;
+};
+
+// One lead photo per section. Community: the newest ordinary visit in South Florida that has photos
+// (the Groton chapter has its own print under Chapters). Benefit: the newest Imagina benefit concert
+// that has photos.
+const lead = (pick: (e: OcEvent) => boolean) => {
+  const e = past.find((x) => pick(x) && eventPhotos(x.id).length > 0);
+  return e ? { event: e, shot: eventPhotos(e.id)[0] } : undefined;
+};
+const community = lead((e) => ['community', 'holiday'].includes(e.type) && chapterOf(e, venues) === 'south-florida');
+const benefit = lead((e) => e.type === 'benefit' && e.partnerId === 'imagina');
+
+// The clip is from this session.
+const session = events.find((e) => e.id === 'ev-music-mentorship-first-session-august-22-2026');
+const poster = await getImage({ src: photo('mentorship/first-session-poster.jpg'), width: 544 });
+
+// The chapters, each with its count of listed performances and places, and the second chapter's
+// first concert with a print from it.
+const counts = chapterCounts(events, venues, today);
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const chapterRows = chapters.map((c) => ({
+  ...c,
+  line: `${plural(counts[c.id].performances, 'listed performance', 'listed performances')} in ${plural(counts[c.id].places, 'place', 'places')}`,
+}));
+const groton = firstPerformance('groton', events, venues, today);
+const grotonPrint = groton ? (eventPhotos(groton.event.id)[5] ?? eventPhotos(groton.event.id)[0]) : undefined;
+---
+<Base
+  title="Programs | OCAPEX"
+  description="What OCAPEX does: community performances, benefit concerts, Music Mentorship and chapters, all led by students in South Florida and Massachusetts."
+  current="/programs.html"
+>
+  <section class="section screen page-head programs-head" aria-labelledby="programs-title">
+    <div class="container page-head__grid">
+      <div>
+        <h1 id="programs-title">Four ways students use music to serve</h1>
+        <p class="lead">
+          Every OCAPEX program is led by students, in South Florida and Massachusetts. Each one builds leadership and serves the community in a unique way, ensuring mutual benefit.
+        </p>
+      </div>
+      <ul class="programs-list" role="list" data-glow="a">
+        {PROGRAMS.map((p) => (
+          <li><a class="programs-list__a" href={`#${p.id}`}><span class="programs-list__name">{p.name}</span><span class="programs-list__line">{p.line}</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.5 9 12 15.5 18.5 9" /></svg></a></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section id="performances" class="section screen program" aria-labelledby="performances-title">
+    <div class="container program__grid">
+      <div class="program__text">
+        <h2 id="performances-title">Community performances</h2>
+        <p>
+          Student musicians visit senior living communities, memory care, hospitals, rehab and disability care centers, and community spaces in South Florida and Massachusetts. They perform for the people who live, stay, or gather there.
+        </p>
+        <p class="program__acts">
+          <a class="btn btn--primary" href="/host-a-visit.html">Host a visit</a>
+          <a class="btn btn--text" href="/archive.html">See every performance</a>
+        </p>
+      </div>
+      {community && (
+        <figure class="program__photo program__photo--tall print print--tilt-r">
+          <div class="photo-warm">
+            <Image src={community.shot.image} alt={community.shot.alt || community.event.title} widths={[480, 960]} sizes="(min-width: 56rem) 40vw, 100vw" loading="lazy" decoding="async" />
+          </div>
+          <figcaption class="print__caption">{caption(community.event)}</figcaption>
+        </figure>
+      )}
+    </div>
+  </section>
+
+  <section id="benefit-concerts" class="section screen program" aria-labelledby="benefit-title">
+    <div class="container program__grid program__grid--flip">
+      <div class="program__text">
+        <h2 id="benefit-title">Benefit concerts</h2>
+        <p>
+          Our benefit concerts are full programs played to raise money for Imagina Children’s Foundation, which funds education and the arts for children in León, Mexico. OCAPEX only raises money for its partners and charitable causes.
+        </p>
+        <p class="program__acts">
+          <a class="btn btn--outline" href="/impact.html#imagina">Read about Imagina</a>
+          <a class="btn btn--text" href="/archive.html?partner=imagina#list">See the Imagina concerts</a>
+        </p>
+      </div>
+      {benefit && (
+        <figure class="program__photo program__photo--tall print print--tilt">
+          <div class="photo-warm">
+            <Image src={benefit.shot.image} alt={benefit.shot.alt || benefit.event.title} widths={[480, 960]} sizes="(min-width: 56rem) 40vw, 100vw" loading="lazy" decoding="async" />
+          </div>
+          <figcaption class="print__caption">{caption(benefit.event)}</figcaption>
+        </figure>
+      )}
+    </div>
+  </section>
+
+  <section id="mentorship" class="program mentorship" aria-labelledby="mentorship-title">
+    <div class="section screen">
+      <div class="container mentorship__grid">
+        <div class="program__text">
+          <h2 id="mentorship-title">Music Mentorship</h2>
+          <p>Experienced student musicians support younger musicians through practice, rehearsals, ensemble experiences, and community performances, both in person and online.</p>
+          <p>A student who was in the same place three years ago can often explain a bow hold or an awkward shift better than anyone else, because they remember what made it hard for them. This gives a younger musician the opportunity to improve, correct their mistakes, and see what their practice can turn into.</p>
+          <p>Sessions vary between individual coaching, small sectionals, and full group rehearsal; the relationships established in these events carry on when our younger members join a community performance to exhibit their passion and hard work.</p>
+          <p class="program__acts"><Button href="/join.html">Join Music Mentorship</Button></p>
+        </div>
+        <figure class="mentorship__video print print--tilt-r">
+          <video
+            src={firstSessionVideo}
+            poster={poster.src}
+            width="544"
+            height="624"
+            controls
+            playsinline
+            preload="metadata"
+            aria-label="Silent clip from the first Music Mentorship session: OCAPEX mentors coaching younger violin and cello students"
+          ></video>
+          {session && <figcaption class="print__caption">{caption(session)}</figcaption>}
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="chapters" class="section screen program" aria-labelledby="chapters-title">
+    <div class="container program__grid">
+      <div class="program__text">
+        <h2 id="chapters-title">Chapters</h2>
+        <p>
+          OCAPEX began in South Florida in 2022.{groton && <> Our second chapter, Notes of Giving, opened in Groton, Massachusetts, in 2026, and played its first concert at {groton.venue.name} on {formatDate(groton.event.date)}.</>}
+        </p>
+        <ul class="chapter-list" role="list">
+          {chapterRows.map((c) => (
+            <li data-chapter={c.id}>
+              <span class="dot chapter-list__dot" aria-hidden="true"></span>
+              <span class="chapter-list__name">{chapterLabel(c)}</span>
+              <span class="chapter-list__line">Since {c.since}. {c.line}.</span>
+            </li>
+          ))}
+        </ul>
+        <p>A chapter lets students bring OCAPEX to their own community, with their own musicians and their own visits. We are glad to help students start one at their school.</p>
+        <p class="program__acts"><a class="btn btn--outline" href="/join.html">Start a chapter</a></p>
+      </div>
+      {groton && grotonPrint && (
+        <figure class="program__photo print print--tilt-r">
+          <Image src={grotonPrint.image} alt={grotonPrint.alt} widths={[480, 960]} sizes="(min-width: 56rem) 40vw, 100vw" loading="lazy" decoding="async" />
+          <figcaption class="print__caption">{caption(groton.event)}</figcaption>
+        </figure>
+      )}
+    </div>
+  </section>
+
+</Base>
+
+<style>
+  .programs-head h1 { max-width: 11ch; }
+  .programs-list { --g-round: 1.3rem; list-style: none; margin: 0; padding: 0; }
+  .programs-list__a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 1rem; align-items: center; padding: clamp(0.85rem, 2.6svh, 1.35rem) 1.4rem; border-radius: var(--round); color: var(--ink); text-decoration: none; transition: transform 0.18s var(--ease-pop); }
+  .programs-list__name { font-size: clamp(1.2rem, min(1.7vw, 2.9svh), 1.5rem); font-weight: 800; line-height: 1.2; letter-spacing: -0.022em; }
+  .programs-list__line { grid-column: 1; color: var(--umber); }
+  .programs-list svg { grid-column: 2; grid-row: 1 / span 2; width: 1.6rem; fill: none; stroke: var(--varnish); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.3s var(--ease-pop); }
+  @media (hover: hover) { .programs-list__a:hover svg { transform: translateY(0.25rem); } }
+  .programs-list__a:active { transform: scale(0.985); }
+
+  .program__grid { display: grid; gap: clamp(2rem, 6vw, 5rem); grid-template-columns: minmax(0, 1fr); align-items: center; }
+  @media (min-width: 56rem) {
+    .program__grid { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+    .program__grid--flip { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+    .program__grid--flip .program__text { order: 2; }
+  }
+  .program__text { max-width: 40rem; }
+  .program__text h2 { margin-bottom: 0.6em; }
+  .program__text > p:first-of-type { font-size: var(--step-lead); line-height: 1.45; }
+  .program__text p { margin-bottom: 0.65em; }
+  .program__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.6rem; margin: clamp(1rem, 3svh, 1.75rem) 0 0; }
+  .program__photo { width: 100%; max-width: min(32rem, 74svh); justify-self: center; }
+  .program__photo--tall { max-width: min(28rem, 51svh); }
+
+  .mentorship__grid { display: grid; gap: clamp(2rem, 6vw, 5rem); grid-template-columns: minmax(0, 1fr); align-items: center; }
+  .mentorship .program__text > p { max-width: none; }
+  .mentorship .program__text > p:not(:first-of-type) { font-size: clamp(1rem, 2svh, 1.0625rem); line-height: 1.45; }
+  .mentorship .program__text h2 { margin-bottom: 0.45em; }
+  @media (min-width: 56rem) {
+    .mentorship__grid { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); }
+  }
+  .mentorship__video { justify-self: center; width: 100%; max-width: clamp(17rem, 52svh, 24rem); }
+  .mentorship__video video { aspect-ratio: 544 / 624; background: var(--ink); }
+
+  /* The chapters, each with the dot the map gives its places. */
+  .chapter-list { list-style: none; margin: 1rem 0; padding: 0; }
+  .chapter-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.1rem 0.75rem; padding: 0.65rem 0; border-bottom: 1px solid var(--rule-soft); }
+  .chapter-list li:last-child { border-bottom: 0; }
+  .chapter-list__dot { --dot: 0.95rem; margin-top: 0.3rem; }
+  .chapter-list__name { font-weight: 800; font-size: var(--step-h4); line-height: 1.2; letter-spacing: -0.02em; }
+  .chapter-list__line { grid-column: 2; font-size: var(--step-small); color: var(--umber); }
+</style>

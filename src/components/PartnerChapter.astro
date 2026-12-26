@@ -1,0 +1,84 @@
+---
+import ListingRow from './ListingRow.astro';
+import PhotoGrid from './PhotoGrid.astro';
+import type { OcEvent, Partner } from '../data/types';
+import { venues } from '../data/venues';
+import { eventMeta } from '../lib/archive';
+import { formatDate, siteToday } from '../lib/dates';
+import { eventPhotos } from '../lib/photos';
+
+interface Props {
+  partner: Partner;
+  /** This partner's concerts. Past tentative events should already be left out (R40). */
+  events: OcEvent[];
+}
+const { partner, events } = Astro.props;
+
+const today = siteToday();
+const venueById = new Map(venues.map((v) => [v.id, v]));
+const concerts = [...events].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+
+// Inside a chapter the partner's name is already the heading, so "Imagina Children's Foundation
+// Sound of Giving Full Benefit Concert" reads as "Sound of Giving Full Benefit Concert".
+const plain = (s: string) => s.replace(/[’']/g, "'").toLowerCase();
+const shortTitle = (e: OcEvent) =>
+  plain(e.title).startsWith(`${plain(partner.name)} `) ? e.title.slice(partner.name.length + 1) : e.title;
+
+const meta = (e: OcEvent) => eventMeta(e, venueById.get(e.venueId));
+
+// Every photo from their concerts, on one shelf; the lightbox still goes concert by concert.
+const photos = concerts.flatMap((e) => eventPhotos(e.id).map((p) => ({ ...p, group: e.id, title: e.title })));
+const host = new URL(partner.url).hostname.replace(/^www\./, '');
+---
+<article class="chapter" data-partner={partner.id} aria-labelledby={`${partner.id}-title`}>
+  <div class="chapter__grid" data-stagger>
+    <header class="chapter__head">
+      <h3 id={`${partner.id}-title`}>{partner.name}</h3>
+      <p class="chapter__place">{partner.place}. Founded {partner.since}.</p>
+      <p class="chapter__desc">{partner.description}</p>
+      <p class="chapter__links">
+        {partner.url !== partner.givingUrl && (
+          <a href={partner.url} rel="noopener noreferrer" target="_blank">{host}</a>
+        )}
+        {partner.givingUrl && (
+          <a class="chapter__give link-hl" href={partner.givingUrl} rel="noopener noreferrer" target="_blank">Support {partner.name}</a>
+        )}
+      </p>
+    </header>
+
+    <div class="chapter__concerts">
+      <h4>Concerts together</h4>
+      <ol class="chapter__list" role="list">
+        {concerts.map((e) => (
+          <li data-concert={e.id}>
+            <ListingRow title={shortTitle(e)} href={`/archive.html#${e.id}`} meta={meta(e)} date={formatDate(e.date)}>
+              {e.date >= today && <span class="hand hand--status">{e.status === 'tentative' ? 'Planned' : 'Coming up'}</span>}
+            </ListingRow>
+          </li>
+        ))}
+      </ol>
+      {photos.length > 0 && (
+        <div class="chapter__series">
+          <PhotoGrid photos={photos} eventTitle={partner.name} group={partner.id} shelf={`Photos from our concerts with ${partner.name}`} />
+        </div>
+      )}
+    </div>
+  </div>
+</article>
+
+<style>
+  .chapter__grid { display: grid; gap: clamp(1.5rem, 4vw, 4.5rem); grid-template-columns: minmax(0, 1fr); align-items: start; }
+  @media (min-width: 56rem) {
+    .chapter__grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  }
+  .chapter h3 { font-size: clamp(1.35rem, min(2vw, 3.3svh), 1.7rem); margin-bottom: 0.3rem; }
+  .chapter__place { margin: 0 0 0.6rem; font-weight: 600; color: var(--umber); }
+  .chapter__desc { margin: 0; max-width: 40rem; line-height: 1.5; }
+  .chapter__links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; margin: 0.8rem 0 0; }
+  h4 { margin: 0 0 0.5rem; }
+  .chapter__list { list-style: none; margin: 0; padding: 0; }
+  .chapter__list :global(.row) { padding-block: clamp(0.4rem, 1.2svh, 0.7rem); }
+  .chapter__series { --thumb: clamp(9rem, 22svh, 17rem); margin-top: clamp(0.9rem, 2.6svh, 1.75rem); }
+  /* From half way across the page the row runs out to its right edge only. */
+  @media (min-width: 56rem) { .chapter__series :global(.shelf__row) { margin-left: 0; padding-left: 0; scroll-padding-left: 0; } }
+</style>

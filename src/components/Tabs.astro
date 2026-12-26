@@ -1,0 +1,33 @@
+---
+/**
+ * A set of tabs with the sliding highlight (scripts/tabs.ts, scripts/glide.ts). Each item's panel is
+ * a TabPanel in the slot, in the same order. `stack` keeps every panel as tall as the tallest one.
+ * Without the script every panel shows, each under its own name.
+ */
+interface Props {
+  id: string;
+  /** What is being chosen, for screen readers. */
+  label: string;
+  /** `short`: how the label begins; on a phone only that much of it shows. */
+  items: { id: string; label: string; short?: string }[];
+  stack?: boolean;
+  class?: string;
+}
+const { id, label, items, stack = false, class: cls } = Astro.props;
+const split = items.map(({ label: l, short }) => (short && l.startsWith(short) ? [short, l.slice(short.length)] : [l, '']));
+---
+<div class:list={['tabs', stack && 'tabs--stack', cls]} data-tabs>
+  <div class="tabs__bar">
+    <slot name="before" />
+    <div class="tabs__scroll">
+      <div class="seg" role="tablist" aria-label={label}>
+        {items.map((t, i) => (
+          <button type="button" role="tab" id={`${id}-tab-${t.id}`} aria-controls={t.id} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{split[i][0]}{split[i][1] && <span class="seg__rest">{split[i][1]}</span>}</button>
+        ))}
+        <span class="glide" data-glide aria-hidden="true" hidden>{split.map(([a, b]) => <span class="seg__on">{a}{b && <span class="seg__rest">{b}</span>}</span>)}</span>
+      </div>
+    </div>
+    <slot name="after" />
+  </div>
+  <div class="tabs__panels"><slot /></div>
+</div>

@@ -1,0 +1,212 @@
+---
+/**
+ * Where we play, by chapter (spec section 9, Impact): one static panel per region, South Florida and
+ * Massachusetts, never drawn as one map, with a dot per place sized by visits, and beside each panel
+ * its chapter's places, most visits first. The dots are the chart's dots (varnish for a care
+ * community, rosin for a public stage), each a link to that place in the Archive. Without
+ * JavaScript it is all there; with it, the dots get the chart's tooltip and one tab stop per panel.
+ */
+import type { OcEvent, Venue } from '../data/types';
+import { chapters } from '../data/chapters';
+import { Image } from 'astro:assets';
+import ListingRow from './ListingRow.astro';
+import TabPanel from './TabPanel.astro';
+import Tabs from './Tabs.astro';
+import { performances } from '../lib/archive';
+import { chapterOf } from '../lib/chapters';
+import { formatDate, siteToday } from '../lib/dates';
+import { CARE_KINDS, kindsText } from '../lib/essay';
+import { placePanels } from '../lib/map';
+import { eventPhotos } from '../lib/photos';
+
+interface Props {
+  events: OcEvent[];
+  venues: Venue[];
+  /** Distinguishes ids when there is more than one on a page. */
+  id?: string;
+}
+const { events, venues, id = 'places-map' } = Astro.props;
+
+const today = siteToday();
+const panels = placePanels(events, venues, today);
+const visits = (n: number) => `${n} ${n === 1 ? 'visit' : 'visits'}`;
+const places = (n: number) => `${n} ${n === 1 ? 'place' : 'places'}`;
+const byOpening = [...chapters].sort((a, b) => a.since.localeCompare(b.since));
+const founding = byOpening[0];
+const newest = byOpening.at(-1)!;
+
+const view = panels.map((panel) => {
+  const chapter = chapters.find((c) => c.id === panel.chapter)!;
+  const since = chapter.id === founding.id ? `The founding chapter, since ${chapter.since}.` : chapter.id === newest.id ? `The newest chapter, founded in ${chapter.since}.` : `Founded in ${chapter.since}.`;
+  const count = `Students have performed in ${places(panel.places.length)}.`;
+  // Hand labels: the two ends of the coast and the busiest town; in a smaller region only the chapter's own
+  // town, as its neighbors are too close for a name each (the list beside the map names them all).
+  const byTown = new Map<string, number>();
+  for (const p of panel.pins) byTown.set(p.venue.city, (byTown.get(p.venue.city) ?? 0) + p.count);
+  const busiest = [...byTown.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const small = panel.pins.length <= 4;
+  const named = small
+    ? [[...byTown.keys()].find((city) => chapter.name.startsWith(city)) ?? busiest]
+    : [...new Set([panel.pins[0].venue.city, busiest, panel.pins.at(-1)!.venue.city])];
+  // A name sits inland, left of its dots.
+  const fs = panel.viewBox.w * 0.062;
+  const towns = named.map((city) => {
+    const mine = panel.pins.filter((p) => p.venue.city === city);
+    const y = mine.reduce((t, p) => t + p.y, 0) / mine.length;
+    return { city, x: Math.min(...mine.map((p) => p.x - p.r)) - panel.viewBox.w * (small ? 0.02 : 0.035), y };
+  });
+  // A chapter with only a few places has room for a print from its last concert.
+  const last = panel.places.length > 4 ? undefined : performances(events, today).find((e) => chapterOf(e, venues) === chapter.id && eventPhotos(e.id).length);
+  const print = last && { ...eventPhotos(last.id)[0], title: last.title, when: formatDate(last.date), at: venues.find((v) => v.id === last.venueId)!.name };
+  return { panel, chapter, since, count, towns, fs, print };
+});
+const box = (b: { x: number; y: number; w: number; h: number }) => `${b.x} ${b.y} ${b.w} ${b.h}`;
+---
+<div class="places" id={id}>
+  <Tabs id={`${id}-tabs`} label="Chapter" items={view.map(({ chapter }) => ({ id: `${id}-${chapter.id}`, label: chapter.name }))}>
+  {view.map(({ panel, chapter, since, count, towns, fs, print }) => (
+    <TabPanel tabs={`${id}-tabs`} id={`${id}-${chapter.id}`} class="places__chapter" data-chapter={chapter.id}>
+      <figure class="places__panel" data-region={panel.id}>
+        <figcaption class="places__label">{panel.name}</figcaption>
+        <svg
+          class:list={['places__svg', `places__svg--${panel.id}`]}
+          viewBox={box(panel.viewBox)}
+          role="group"
+          aria-label={`Map of ${panel.name}: a dot for each place we have played, larger for more visits`}
+          focusable="false"
+        >
+          <g class="places__land" aria-hidden="true">{panel.paths.map((d) => <path d={d} />)}</g>
+          <g class="places__towns" aria-hidden="true">
+            {towns.map((t) => (
+              <text x={t.x} y={t.y} font-size={fs} text-anchor="end" dominant-baseline="middle">{t.city}</text>
+            ))}
+          </g>
+          <g class="places__pins">
+            {panel.pins.map((p) => (
+              <a
+                class:list={['pin', p.care ? 'is-care' : 'is-stage']}
+                href={`/archive.html?venue=${p.venue.id}#list`}
+                aria-label={`${p.venue.name}, ${p.venue.city}, ${p.venue.state}. ${kindsText(p.kinds)}. ${visits(p.count)}.`}
+                data-when={visits(p.count)}
+                data-title={p.venue.name}
+                data-place={`${p.venue.city}, ${p.venue.state}`}
+                data-note={kindsText(p.kinds).toLowerCase()}
+              >
+                <circle class="pin__dot" cx={p.x} cy={p.y} r={p.r} />
+                <circle class="pin__ring" cx={p.x} cy={p.y} r={p.r + panel.viewBox.w * 0.014} />
+              </a>
+            ))}
+          </g>
+        </svg>
+      </figure>
+      <div class="places__list" data-chapter-list>
+        <h3 class="tabs__name">{chapter.name}</h3>
+        <p class="places__since">{since} {count}</p>
+        <div class="places__scroll">
+        <ol class="places__rows" role="list" data-glow="li">
+          {panel.places.map(({ venue, count: n, pinned }) => (
+            <li data-venue={venue.id}>
+              <span class:list={['dot', 'places__dot', !CARE_KINDS.has(venue.venueType) && 'dot--stage']} aria-hidden="true"></span>
+              <ListingRow
+                title={venue.name}
+                href={`/archive.html?venue=${venue.id}#list`}
+                meta={`${venue.city}, ${venue.state}${pinned ? '' : '. Not on the map.'}`}
+                date={visits(n)}
+              />
+            </li>
+          ))}
+        </ol>
+        </div>
+      </div>
+      {print && (
+        <figure class="print print--tilt-r places__print">
+          <Image src={print.image} alt={print.alt || print.title} widths={[360, 720]} sizes="(min-width: 50rem) 24rem, 85vw" loading="lazy" decoding="async" />
+          <figcaption class="print__caption">{print.at}, {print.when}</figcaption>
+        </figure>
+      )}
+    </TabPanel>
+  ))}
+  </Tabs>
+</div>
+
+<script>
+  import { initDotTips, rove } from '../scripts/dots';
+  // Each panel is one tab stop (the figure, not the SVG group, holds the listeners).
+  document.querySelectorAll<HTMLElement>('.places__panel').forEach((panel) => rove(panel));
+  if (document.querySelector('.places .pin')) initDotTips(document);
+  // A place in the list and its dot on the map answer each other.
+  document.querySelectorAll<HTMLElement>('.places__list li[data-venue]').forEach((row) => {
+    const pin = document.querySelector(`.places .pin[href$="venue=${row.dataset.venue}"]`);
+    if (!pin) return;
+    const lit = (on: boolean) => () => pin.classList.toggle('is-lit', on);
+    row.addEventListener('pointerenter', lit(true));
+    row.addEventListener('pointerleave', lit(false));
+    row.addEventListener('focusin', lit(true));
+    row.addEventListener('focusout', lit(false));
+  });
+</script>
+
+<style>
+  /* Both panels are drawn at the same width, so a dot's size means the same number of visits in each;
+     the coast is twice as tall as it is wide, so the width follows the window's height. */
+  .places { --map-w: min(100%, 17.5rem, max(8.5rem, (100svh - 27rem) * 0.475)); }
+  .places :global(.places__chapter:not([hidden])) { display: grid; gap: 1.25rem clamp(2rem, 4.5vw, 4rem); grid-template-columns: minmax(0, 1fr); align-items: start; }
+  @media (min-width: 50rem) {
+    .places :global(.places__chapter:not([hidden])) { grid-template-columns: var(--map-w) minmax(0, 1fr); }
+    .places :global(.places__chapter:not([hidden]):has(.places__print)) { grid-template-columns: var(--map-w) minmax(0, 1fr) minmax(0, min(24rem, 52svh)); }
+  }
+  .places__print { justify-self: center; width: 100%; max-width: 24rem; }
+  .places__panel { margin: 0; width: var(--map-w); }
+  .places__label { margin: 0 0 0.5rem; font-weight: 600; font-size: var(--step-small); line-height: 1.2; color: var(--umber); }
+  .places__svg { display: block; width: 100%; height: auto; overflow: hidden; }
+  /* The coast's counties run on inland: the cut edge fades instead of ending in a hard line. */
+  .places__svg--south-florida { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 30%); mask-image: linear-gradient(to right, transparent 0, #000 30%); }
+  .places__land path { fill: var(--tile); stroke: var(--umber); stroke-width: 1.2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .places__towns text { font-family: var(--font-hand); fill: var(--umber); }
+
+  .pin { cursor: pointer; }
+  .pin__dot {
+    fill: var(--varnish);
+    stroke: var(--ink);
+    stroke-width: 1.6;
+    vector-effect: non-scaling-stroke;
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 0.2s var(--ease-pop);
+  }
+  .pin.is-stage .pin__dot { fill: var(--rosin); }
+  .pin__ring { fill: none; stroke: transparent; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  @media (hover: hover) { .pin:hover .pin__dot { transform: scale(1.25); } }
+  .pin.is-lit .pin__dot { transform: scale(1.7); fill: var(--spotlight); }
+  .pin:active .pin__dot { transform: scale(0.9); }
+  /* Focus: the dot keeps its own outline and gains the system's ink ring around it. */
+  .pin:focus-visible { outline: none; box-shadow: none; }
+  .pin:focus-visible .pin__ring { stroke: var(--ink); }
+
+  .places__since { margin: 0 0 0.75rem; max-width: 40em; color: var(--umber); }
+  .places__rows { --glow: var(--wash); --g-round: 0.7rem; list-style: none; margin: 0; padding: 0; }
+  .places__rows li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 0.6rem; align-items: baseline; padding-inline: 0.6rem; }
+  .places__dot { --dot: 0.6rem; }
+  .places__rows :global(.row) { padding-block: 0.38rem; gap: 0.4rem 1rem; border-bottom: 0; }
+  .places__rows :global(.title) { font-size: 0.97rem; line-height: 1.25; }
+  .places__rows :global(.meta) { margin-top: 0; font-size: 0.875rem; }
+  .places__rows :global(.date) { font-size: 0.875rem; }
+  @media (min-width: 62rem) {
+    .places__rows { columns: 2; column-gap: clamp(1.5rem, 3vw, 2.5rem); }
+    .places__rows li { break-inside: avoid; }
+    .places__chapter .places__rows:not(:has(li:nth-child(5))) { columns: 1; }
+  }
+  @media (min-width: 76rem) { .places__rows { columns: 3; column-gap: 1rem; } }
+  /* On a computer the list scrolls inside its own panel when the window is short, never the page. */
+  @media (min-width: 62rem) and (orientation: landscape) {
+    .places__scroll { max-height: max(14rem, calc(var(--screen) - 25rem)); margin: 0 -0.6rem; padding: 0 0.6rem 1.5rem; -webkit-mask-image: linear-gradient(#000 calc(100% - 1.75rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1.75rem), transparent); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(43 30 20 / 0.3) transparent; }
+  }
+  @media (max-width: 49.99rem) {
+    .places { --map-w: min(100%, 13rem); }
+  }
+  /* A long list on a phone: the visits stay beside the name rather than taking a line of their own. */
+  @media (max-width: 30rem) {
+    .places__rows :global(.row) { flex-wrap: nowrap; }
+    .places__rows :global(.title) { flex: 1 1 auto; }
+  }
+</style>

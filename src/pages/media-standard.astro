@@ -1,0 +1,47 @@
+---
+import Base from '../layouts/Base.astro';
+import { PHONE_DISPLAY, smsHref } from '../data/site';
+
+// Four statements about how OCAPEX photographs and names people; the second half of the first and all of
+// the third are Leonardo's words.
+const statements = [
+  { lead: 'We play with people, not at them.', rest: 'Our photos show the shared moment of music, with residents listening, singing along, and talking with our musicians.' },
+  { lead: 'We don’t name the residents or patients we play for.', rest: '' },
+  { lead: 'The names of members are not shown or listed anywhere,', rest: 'except leadership and Junior Team members, whose full names appear on the Team page.' },
+  { lead: 'Removal requests:', rest: `anyone can ask for a photo to be removed by texting ${PHONE_DISPLAY}, and we remove it promptly.` },
+];
+const removal = smsHref('Hi OCAPEX, I\'d like a photo removed. Where I saw it: ');
+---
+<Base
+  title="Media and Dignity Standard | OCAPEX"
+  description="How OCAPEX photographs and names the people it plays for, and how anyone can ask for a photo to be removed."
+>
+  <section class="section screen page-head standard" aria-labelledby="standard-title">
+    <div class="container page-head__grid">
+      <div>
+        <h1 id="standard-title">Media and Dignity Standard</h1>
+        <p class="standard__cta"><a class="btn btn--outline" href={removal}>Text us to remove a photo</a></p>
+      </div>
+      <ol class="standard__list" role="list">
+        {statements.map((s) => (
+          <li>
+            <span class="dot standard__mark" aria-hidden="true"></span>
+            <p><strong>{s.lead}</strong>{s.rest && <> {s.rest}</>}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .standard h1 { max-width: 12ch; }
+  .standard__list { list-style: none; margin: 0; padding: 0; max-width: 52rem; }
+  .standard__list li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; padding: clamp(0.9rem, 2.8svh, 1.35rem) 0; border-bottom: 1px solid var(--rule-soft); }
+  .standard__list li:last-child { border-bottom: 0; }
+  .standard__mark { --dot: 1rem; margin-top: 0.5rem; }
+  .standard__list p { margin: 0; max-width: 38em; font-size: var(--step-lead); line-height: 1.45; }
+  /* Each statement opens on its rule, in bold. */
+  .standard__list strong { font-weight: 800; letter-spacing: -0.015em; }
+  .standard__cta { margin: clamp(1.25rem, 3.6svh, 2.25rem) 0 1rem; }
+</style>

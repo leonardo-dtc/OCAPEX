@@ -1,0 +1,478 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import NoteMark from '../components/NoteMark.astro';
+import Shelf from '../components/Shelf.astro';
+import { events } from '../data/events';
+import { milestones } from '../data/milestones';
+import { partners } from '../data/partners';
+import { people } from '../data/people';
+import { stats } from '../data/stats';
+import { venues } from '../data/venues';
+import { eventMeta } from '../lib/archive';
+import { formatDate, siteToday, yearOf } from '../lib/dates';
+import { CARE_KINDS, MARK_SAMPLE } from '../lib/essay';
+import { eventPhotos, photo } from '../lib/photos';
+import { overValue, resolveStats, statById } from '../lib/stats';
+import { timeline, type TimelineEntry } from '../lib/timeline';
+
+const today = siteToday();
+const resolved = resolveStats(stats, events, partners, today);
+
+// Beside the mission, then and now: the first concert, and the players of one of this year's.
+const venueById = new Map(venues.map((v) => [v.id, v]));
+
+// Mission (the page head): verbatim from the old our-mission.html (spec section 9). The site test compares the two.
+const MISSION =
+  'OCAPEX is dedicated to using music as a powerful tool to create meaningful impact within communities while developing the next generation of compassionate leaders. Through performances for elderly and underprivileged populations, we aim to spread joy and create lasting connections alongside tangible positive change in the lives of those we serve. At the same time, this environment fosters essential qualities of leadership, responsibility, and service, empowering them to grow not only as musicians, but as individuals committed to making a positive difference in the world, preparing them to lead with integrity.';
+// Set as three sentences, the first one large, with the highlighter over what each is about.
+const MARKED = ['music as a powerful tool', 'spread joy and create lasting connections', 'leadership, responsibility, and service'];
+const mission = MISSION.split(/(?<=\.) /).map((sentence, i) => {
+  const at = sentence.indexOf(MARKED[i]);
+  if (at < 0) throw new Error(`The mission's sentence ${i + 1} no longer says "${MARKED[i]}"`);
+  return [sentence.slice(0, at), MARKED[i], sentence.slice(at + MARKED[i].length)];
+});
+
+// Leo's story: verbatim from people.ts except the two figure updates Leonardo approved on
+// 2026-11-08 (spec section 9, ruling R27). A data change that loses either phrase fails the build.
+const leo = people.find((p) => p.id === 'leonardo-carvalho')!;
+const performancesStat = statById(resolved, 'performances');
+const raised = statById(resolved, 'raised2026');
+const EDITS: [string, string][] = [
+  // The number, not the display ("50+"): "over" already says "plus" (controller fix to R27).
+  ['over 50 community performances', `over ${overValue(performancesStat).toLocaleString('en-US')} community performances`],
+  ['raise more than $10,000 for the children', `raise more than $${raised.value.toLocaleString('en-US')} in 2026 for the children`],
+];
+const story = (leo.story ?? []).map((p) => EDITS.reduce((text, [from, to]) => text.replace(from, to), p));
+for (const [from] of EDITS) {
+  if (!(leo.story ?? []).some((p) => p.includes(from))) throw new Error(`Leo's story no longer contains "${from}"`);
+}
+// One paragraph of the essay is set large and marked with the highlighter, where it falls, said once
+// (Leonardo, 2026-11-30: no repeated pull quote).
+const PULL = story.findIndex((p) => p.startsWith('I have found out that music does not just mean performing'));
+if (PULL < 0) throw new Error('Leo\'s story no longer has the paragraph set as its pull quote');
+// The dot after "OCAPEX was born.", as on the homepage: the first dot of the record.
+const BORN = story.findIndex((p) => p.trim() === 'From this question, OCAPEX was born.');
+const portrait = photo('team/leonardo-story.jpg');
+const role = leo.role.replace(' + ', ' and ').toLowerCase();
+
+// The timeline.
+const entries = timeline(milestones, events, venues, today);
+const years = [...new Set(entries.map((e) => yearOf(e.date)))];
+const firstYear = years[0] ?? yearOf(today);
+const rowMeta = (e: TimelineEntry) => (e.event ? eventMeta(e.event, venueById.get(e.event.venueId)) : e.detail);
+// A milestone that names its event (the second chapter's first concert) links to it in the Archive.
+const milestoneEvent = (e: TimelineEntry) => (e.event ? undefined : milestones.find((m) => m.date === e.date && m.title === e.title)?.eventId);
+const rowHref = (e: TimelineEntry) => {
+  const id = e.event?.id ?? milestoneEvent(e);
+  return id ? `/archive.html#${id}` : undefined;
+};
+// Each concert carries the chart's mark (a care community, a public stage, the next one as a ring),
+// a mentorship session the square; a milestone has none.
+type Mark = 'care' | 'stage' | 'next' | 'session';
+const markOf = (e: TimelineEntry): Mark | undefined => {
+  if (!e.event) return undefined;
+  if (e.event.type === 'mentorship') return 'session';
+  if (e.upcoming) return 'next';
+  return CARE_KINDS.has(venueById.get(e.event.venueId)!.venueType) ? 'care' : 'stage';
+};
+const MARK_CLASS: Record<Mark, string> = { care: MARK_SAMPLE['is-care'], stage: MARK_SAMPLE['is-stage'], next: MARK_SAMPLE['is-next'], session: 'square' };
+const KEY: [Mark, string][] = [['care', 'a concert in a care community'], ['stage', 'on a public stage'], ['session', 'a mentorship session'], ['next', 'coming up']];
+// A photo from the day itself, where there is one: never the same event's twice, nor for a milestone
+// of words alone. Long partner names come off the front of a title ("Notes for Tomorrow…").
+const seen = new Set<string>();
+const shotOf = (e: TimelineEntry) => {
+  const id = e.event?.id ?? milestoneEvent(e);
+  if (!id || seen.has(id)) return undefined;
+  seen.add(id);
+  return eventPhotos(id)[0];
+};
+const shortTitle = (t: string) => t.replace(/^Imagina Children[’']s Foundation (?=Notes|Sound)/, '');
+const usedMarks = new Set(entries.map(markOf));
+const key = KEY.filter(([m]) => usedMarks.has(m));
+
+// The values: one sentence each, built from the old index.html values copy ("expand access to musical
+// opportunities, foster a generation of compassionate leaders, create lasting impact through service,
+// empower young performers to spread joy through their craft, and provide impactful experiences for
+// both performers and audiences") and its "turn practice into purpose" line, made concrete.
+const VALUES = [
+  { initial: 'O', name: 'Opportunity', text: 'We expand access to musical opportunities, giving young musicians more chances to perform the pieces they spend months preparing.' },
+  { initial: 'C', name: 'Compassion', text: 'We foster a generation of compassionate leaders who build each program around the people in the room.' },
+  { initial: 'A', name: 'Action', text: 'We create lasting impact through service by going back to the communities we play for, again and again.' },
+  { initial: 'P', name: 'Purpose', text: 'We help young performers turn practice into purpose, using their talents to serve someone else.' },
+  { initial: 'E', name: 'Empowerment', text: 'We empower young performers to spread joy through their craft, with students planning, rehearsing and leading every performance.' },
+  { initial: 'X', name: 'eXperience', text: 'We provide impactful experiences for both performers and audiences, from a student’s first time on stage to residents singing along to melodies they recognize.' },
+];
+
+// Why music matters. The five sources from the old our-mission.html, re-checked on 2026-11-08
+// (ruling R35). Each claim says only what its own source states.
+const FINDINGS = [
+  {
+    claim: 'In 2021, 57 million people were living with dementia worldwide, and there are nearly 10 million new cases every year. The World Health Organization lists social isolation among the things that raise the risk of developing dementia.',
+    url: 'https://www.who.int/news-room/fact-sheets/detail/dementia',
+    title: 'Dementia',
+    cite: 'Fact sheet, World Health Organization, October 26, 2026.',
+  },
+  {
+    claim: 'Older adults living alone or in care communities can face social isolation and loneliness, and a 2025 review of 75 studies found that music programs can be used to counter both. Across those studies there was evidence of better quality of life, less anxiety and depression, and more social engagement, including for people living with dementia.',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12014829/',
+    title: 'Harmonious ageing: a narrative review of music therapy in the biomedical literature',
+    cite: 'Raja, Barry, Upadhyay et al., European Geriatric Medicine, 2025.',
+  },
+  {
+    claim: 'A 2020 systematic review of 82 studies found that music therapy could reduce anxiety, depression and apathy in people living with dementia, and improve verbal fluency. It did not find proven benefits for memory, daily functioning or overall quality of life, and its results on agitation were mixed.',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7709645/',
+    title: 'Effects of Music Therapy on Patients with Dementia—A Systematic Review',
+    cite: 'Lam, Li, Laher and Wong, Geriatrics, 2020.',
+  },
+  {
+    claim: 'A Monash University study published in the International Journal of Geriatric Psychiatry in October 2025 followed more than 10,800 adults aged 70 and older, none who were initially diagnosed with dementia, for about a decade. Those who listened to music on most days were associated with a 39 percent lower risk of developing dementia than those who never, rarely or only sometimes did.',
+    url: 'https://www.alzinfo.org/articles/research/listening-to-music-may-cut-dementia-risk/',
+    title: 'Listening to Music May Cut Dementia Risk',
+    cite: 'ALZinfo.org, Fisher Center for Alzheimer’s Research Foundation, November 26, 2025, reporting on Jaffa, Wu, Owen et al., “What Is the Association Between Music‐Related Leisure Activities and Dementia Risk? A Cohort Study,” International Journal of Geriatric Psychiatry, October 2025.',
+  },
+  {
+    claim: 'Anthony Cirillo signals to programs that bring older adults and younger people together through music, such as school choirs performing at senior centers, and describes that they can reduce isolation for older adults while teaching younger people empathy.',
+    url: 'https://anthonycirillo.substack.com/p/how-music-can-combat-social-isolation',
+    title: 'How Music Can Combat Social Isolation in Older Adults',
+    cite: 'Anthony Cirillo, The Aging Experience, March 25, 2025, reprinted from Sixty and Me.',
+  },
+];
+---
+<Base
+  title="Our Story | OCAPEX"
+  description="How a music nonprofit led by students began with one visit in 2022: Leo's story, a dated timeline, the six values behind OCAPEX and the research on why music matters."
+  current="/our-story.html"
+>
+  <section class="section screen page-head story-head" aria-labelledby="story-title">
+    <div class="container story-head__grid">
+      <div>
+        <h1 id="story-title">Music with a purpose</h1>
+        <div class="mission" data-mission>
+          {mission.map(([before, marked, after]) => <><p>{before}<span class="mission__hl">{marked}</span>{after}</p>{' '}</>)}
+        </div>
+      </div>
+      <div class="then">
+        <figure class="then__print then__print--first">
+          <Image
+            src={photo('gallery/grand-villa-of-boynton-beach-performance/2.jpg')}
+            alt="A young violinist in a dark suit plays at the foot of a staircase while a resident listens from a wheelchair."
+            widths={[280, 420, 640]}
+            sizes="(min-width: 56rem) 17rem, 48vw"
+            loading="eager"
+            decoding="async"
+          />
+        </figure>
+        <figure class="then__print then__print--later">
+          <Image
+            src={photo('gallery/imagina-childrens-foundation-notes-for-tomorrow-full-benefit-concert/5.jpg')}
+            alt="More than a dozen young musicians in concert dress stand together on a wood paneled stage after a benefit concert."
+            widths={[360, 560, 840]}
+            sizes="(min-width: 56rem) 25rem, 72vw"
+            loading="eager"
+            decoding="async"
+          />
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="leo" class="section leo" aria-labelledby="leo-title">
+    <div class="container leo__grid">
+      <header class="leo__head">
+        <h2 id="leo-title">How OCAPEX began, in Leo’s words</h2>
+      </header>
+      <div class="leo__aside">
+        <figure class="print print--tilt leo__portrait">
+          <div class="photo-warm">
+            <Image
+              src={portrait}
+              alt="Portrait of Leonardo Carvalho, founder of OCAPEX, in a dark suit and tie"
+              widths={[240, 360, 720]}
+              sizes="(min-width: 56rem) 18rem, 7rem"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <figcaption class="print__caption">{leo.name}, {role}</figcaption>
+        </figure>
+      </div>
+      <div class="essay">
+        {story.map((p, i) =>
+          i === PULL ? (
+            <p class="pull essay__pull"><span class="essay__hl">{p}</span></p>
+          ) : (
+            <p>{p}{i === BORN && <NoteMark class="essay__mark" />}</p>
+          ),
+        )}
+      </div>
+    </div>
+  </section>
+
+  <section id="timeline" class="section screen timeline" aria-labelledby="timeline-title">
+    <div class="container">
+      <header class="tl-head">
+        <h2 id="timeline-title">From {firstYear} to today</h2>
+        <div class="seg tl-years" role="group" aria-label="Go to a year" data-timeline-years hidden>
+          {years.map((y, i) => <button type="button" data-year={y} aria-pressed={i === 0 ? 'true' : 'false'}>{y}</button>)}
+          <span class="glide" data-glide aria-hidden="true" hidden>{years.map((y) => <span class="seg__on">{y}</span>)}</span>
+        </div>
+      </header>
+      <Shelf label="Milestones and featured concerts, oldest first" class="tl-shelf">
+        {entries.map((e, i) => {
+          const mark = markOf(e);
+          const year = yearOf(e.date);
+          const href = rowHref(e);
+          const shot = shotOf(e);
+          return (
+            <li class:list={['tl', { 'tl--milestone': !mark }]} data-date={e.date} data-event={e.event?.id} data-year={year}>
+              <p class="tl__year" aria-hidden="true">{i === 0 || yearOf(entries[i - 1].date) !== year ? year : ''}</p>
+              <span class="tl__mark" aria-hidden="true">{mark && <span class={MARK_CLASS[mark]}></span>}</span>
+              {shot && <Image class="tl__photo" src={shot.image} alt={shot.alt || e.title} widths={[280, 560]} sizes="17rem" loading="lazy" decoding="async" />}
+              <h3 class="tl__title">{href ? <a href={href}>{shortTitle(e.title)}</a> : e.title}</h3>
+              {rowMeta(e) && <p class="tl__meta">{rowMeta(e)}</p>}
+              <p class="tl__date">{formatDate(e.date)}{e.upcoming && <span class="hand hand--status">{e.event?.status === 'tentative' ? 'Planned' : 'Coming up'}</span>}</p>
+            </li>
+          );
+        })}
+      </Shelf>
+      <div class="tl-foot">
+        <p class="hand tl-key" aria-hidden="true">
+          {key.map(([m, label]) => <span class="tl-key__item"><span class={MARK_CLASS[m]}></span> {label}</span>)}
+        </p>
+        <p class="tl-more"><a href="/archive.html">See every performance in the Archive</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="values" class="section screen values" aria-labelledby="values-title">
+    <div class="container">
+      <header class="sec-head values__head">
+        <h2 id="values-title">What OCAPEX stands for</h2>
+      </header>
+      <ol class="values__list" role="list" data-glow=".value">
+        {VALUES.map((v) => (
+          <li class="value">
+            <span class="value__initial" aria-hidden="true">{v.initial}</span>
+            <h3 class="value__name">{v.name}</h3>
+            <p class="value__text">{v.text}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section id="why" class="section screen why" aria-labelledby="why-title">
+    <div class="container">
+      <header class="sec-head">
+        <h2 id="why-title">Why music matters</h2>
+        <p class="lead why__intro">
+          OCAPEX started with a memorable experience, and these sources explain why that moment matters for not just the joy of music, but for the health of those who we serve.
+        </p>
+      </header>
+      <Shelf label="Five sources on why music matters" class="findings">
+        {FINDINGS.map((f) => (
+          <li class="finding">
+            <p class="finding__claim">{f.claim}</p>
+            <p class="finding__source">
+              <a href={f.url} rel="noopener noreferrer" target="_blank"><cite>{f.title}</cite></a>. {f.cite}
+            </p>
+          </li>
+        ))}
+      </Shelf>
+      <p class="why__close">
+        Our visits are concerts, not music therapy. We share this research because it describes what we see in our performances; people listen, sing along, connect with one another, and interact with our musicians.
+      </p>
+    </div>
+  </section>
+
+  <section class="section story-next" aria-labelledby="next-title">
+    <div class="container">
+      <h2 id="next-title" class="story-next__title">The record behind our story</h2>
+      <p class="story-next__line">
+        <span class="dot story-next__dot" aria-hidden="true"></span>
+        Every performance can be found in <a class="link-hl" href="/archive.html">the Archive</a>, and our statistics, locations, and partners are on <a class="link-hl" href="/impact.html">Impact</a>.
+      </p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { initTimeline } from '../scripts/timeline';
+  import { initSprout } from '../scripts/sprout';
+  document.querySelectorAll<HTMLElement>('#timeline').forEach((el) => initTimeline(el));
+  document.querySelectorAll<SVGElement>('.essay__mark').forEach((el) => initSprout(el));
+</script>
+
+<style>
+  /* The page opens on the mission beside two prints, then and now. */
+  .story-head__grid { display: grid; gap: clamp(2rem, 5vw, 4.5rem); grid-template-columns: minmax(0, 1fr); align-items: center; }
+  @media (min-width: 56rem) {
+    .story-head__grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  }
+  .story-head h1 { max-width: none; }
+  .mission { max-width: 41rem; }
+  .mission p { margin: 0 0 0.85em; font-size: clamp(1rem, min(1.3vw, 2.3svh), 1.125rem); line-height: 1.5; text-wrap: pretty; }
+  .mission p:first-child { font-size: clamp(1.2rem, min(1.8vw, 3.1svh), 1.6rem); font-weight: 600; line-height: 1.36; letter-spacing: -0.015em; }
+  .mission p:last-child { margin-bottom: 0; }
+  /* What each sentence is about: the highlighter runs over them in turn as the page opens. */
+  .mission__hl {
+    padding: 0.02em 0.12em;
+    margin: 0 -0.12em;
+    border-radius: 3px;
+    background: linear-gradient(var(--wash), var(--wash)) 0 62% / 100% 78% no-repeat;
+  }
+  /* The first concert, one player and one listener, and the stage it led to: the pictures themselves
+     overlap, not only their borders, where the stage photo has no faces. Point at either print to
+     bring it to the front. */
+  .then { position: relative; width: min(100%, 31rem, 72svh); aspect-ratio: 1 / 0.98; justify-self: center; }
+  .then__print {
+    position: absolute;
+    margin: 0;
+    padding: 0.6rem;
+    background: var(--print-white);
+    box-shadow: var(--shadow-print);
+    transition: translate 0.5s var(--ease-out), rotate 0.5s var(--ease-out), scale 0.5s var(--ease-out);
+  }
+  .then__print :global(img) { display: block; width: 100%; height: auto; object-fit: cover; }
+  .then__print--first { z-index: 1; left: 0; top: 0; width: 54%; rotate: -3.5deg; }
+  .then__print--first :global(img) { aspect-ratio: 4 / 5; object-position: 50% 78%; }
+  .then__print--later { right: 0; bottom: 0; width: 76%; rotate: 2.4deg; }
+  .then__print--later :global(img) { aspect-ratio: 3 / 2; object-position: 50% 62%; }
+  @media (hover: hover) {
+    .then__print:hover { z-index: 2; rotate: 0deg; scale: 1.04; }
+    .then:has(.then__print--first:hover) .then__print--later { translate: 7% 6%; rotate: 4deg; }
+    .then:has(.then__print--later:hover) .then__print--first { translate: -5% -4%; rotate: -5.5deg; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .mission__hl { animation: mission-hl 0.7s var(--ease-out) 0.45s backwards; }
+    .mission p:nth-child(2) .mission__hl { animation-delay: 0.95s; }
+    .mission p:nth-child(3) .mission__hl { animation-delay: 1.45s; }
+    .then__print { animation: then-deal 0.8s var(--ease-out) 0.1s backwards; }
+    .then__print--later { animation-delay: 0.38s; }
+    @keyframes mission-hl { from { background-size: 0 78%; } }
+    @keyframes then-deal { from { opacity: 0; translate: 2rem 2.5rem; rotate: 8deg; } }
+  }
+
+  /* Leo's story: the portrait, a tilted print, sticks beside the essay on wide screens; on a phone
+     it sits small under the heading. */
+  .leo__grid {
+    display: grid;
+    gap: clamp(1.5rem, 4vw, 2.5rem) clamp(2rem, 5vw, 4rem);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'head' 'aside' 'essay';
+  }
+  .leo__head { grid-area: head; }
+  .leo__head h2 { margin: 0; max-width: 16ch; }
+  .leo__aside { grid-area: aside; }
+  .essay { grid-area: essay; max-width: 38rem; }
+  .leo__portrait { max-width: 11rem; }
+  .leo__portrait :global(img) { aspect-ratio: 696 / 1024; object-fit: cover; }
+  @media (min-width: 56rem) {
+    .leo__grid {
+      grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+      grid-template-areas: 'aside head' 'aside essay';
+      grid-template-rows: auto 1fr;
+    }
+    .leo__aside { align-self: stretch; }
+    .leo__portrait { position: sticky; top: calc(var(--header-h) + 2rem); max-width: 17rem; }
+  }
+  .essay > p { font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem); line-height: 1.65; margin: 0 0 1.15em; }
+  .essay > p:first-child { font-size: var(--step-lead); font-weight: 500; line-height: 1.5; }
+  .essay > p:last-child { font-weight: 700; }
+  /* Where OCAPEX gets its name, its mark: the note comes up and the circle closes around it, once, as
+     the line is read (scripts/sprout.ts); a second and a half in all, and then it is still. */
+  .essay :global(.essay__mark) { --ring: 0; --ring-w: 70; display: inline-block; width: auto; height: 1.5em; margin: -0.6em 0.5em -0.44em 1.15em; vertical-align: baseline; }
+  .essay :global(.essay__mark .note__mark :is(g, path)) { transform-box: fill-box; }
+  .essay :global(.essay__mark .note__mark g:first-child) { transform-origin: 50% 50%; }
+  .essay :global(.essay__mark .note__mark g:last-child path) { transform-origin: 50% 100%; }
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .essay :global(.essay__mark[data-sprout='seed']) { --ring: 1; }
+    .essay :global(.essay__mark[data-sprout='seed'] .note__mark g:first-child) { opacity: 0; transform: scale(0.8); }
+    .essay :global(.essay__mark[data-sprout='seed'] .note__mark g:last-child path:first-child) { transform: scaleY(0); }
+    .essay :global(.essay__mark[data-sprout='seed'] .note__mark g:last-child path:last-child) { opacity: 0; }
+    .essay :global(.essay__mark[data-sprout='seed'] *) { transition: none; }
+    .essay :global(.essay__mark[data-sprout='grow'] .note__mark g:first-child) { transition: opacity 0.4s, transform 0.5s var(--ease-out); }
+    .essay :global(.essay__mark[data-sprout='grow'] .note__mark g:last-child path:first-child) { transition: transform 0.55s var(--ease-out) 0.2s; }
+    .essay :global(.essay__mark[data-sprout='grow'] .note__mark g:last-child path:last-child) { transition: opacity 0.35s 0.5s; }
+    .essay :global(.essay__mark[data-sprout='grow'] .note__ring) { transition: stroke-dashoffset 1s var(--ease-glide) 0.5s, opacity 0.1s 0.5s; }
+  }
+  /* The one paragraph set large, marked with the highlighter as on the homepage. */
+  .essay > .essay__pull { margin: clamp(1.75rem, 4vw, 2.75rem) 0; font-size: clamp(1.2rem, 1.8vw, 1.5rem); line-height: 1.36; }
+  .essay__hl {
+    background: linear-gradient(var(--wash), var(--wash)) 0 62% / 100% 78% no-repeat;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    padding: 0.02em 0.12em;
+    margin: 0 -0.12em;
+    border-radius: 3px;
+  }
+
+  /* Timeline: a line of marks that scrolls sideways, each year named where it starts. */
+  .tl-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; margin-bottom: clamp(0.75rem, 2.5svh, 1.75rem); }
+  .tl-head h2 { margin: 0; }
+  .tl-years[hidden] { display: none; }
+  .timeline { --shelf-item: clamp(13rem, 21vw, 16.5rem); --shelf-gap: 0px; --shelf-pad: 0.25rem; }
+  .tl { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; padding-right: 1.75rem; }
+  .tl__year { margin: 0; height: 1.05em; font-size: clamp(1.6rem, min(2.5vw, 4.4svh), 2.1rem); font-weight: 800; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .tl__mark { --dot: 1.15rem; position: relative; display: flex; align-items: center; height: 1.15rem; margin: 0.55rem 0 0.9rem; }
+  /* The line itself runs behind the marks, from the first entry to past the last. */
+  .tl__mark::before { content: ''; position: absolute; left: 0; right: -1.75rem; top: 50%; height: 2px; margin-top: -1px; background: var(--ink); }
+  .tl__mark > * { position: relative; }
+  .tl--milestone .tl__mark::after { content: ''; position: absolute; left: 0; top: 50%; width: 2px; height: 0.9rem; margin-top: -0.45rem; background: var(--ink); }
+  .tl__photo { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; max-height: 19svh; object-fit: cover; margin-bottom: 0.8rem; background: var(--paper-deep); }
+  .tl__title { margin: 0 0 0.3rem; font-size: 1.0625rem; font-weight: 800; line-height: 1.25; letter-spacing: -0.015em; text-wrap: pretty; }
+  .tl__title a { --line: 2px; --rest: 0px; font-weight: inherit; }
+  .tl__meta { margin: 0 0 0.3rem; font-size: var(--step-small); line-height: 1.4; color: var(--umber); }
+  .tl__date { margin: 0; font-size: var(--step-small); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--umber); }
+  .tl__date .hand--status { margin: 0 0 0 0.5em; }
+  /* A milestone reads as a chapter heading of the story: larger, and no mark of its own. */
+  .tl--milestone .tl__title { font-size: var(--step-h4); font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
+  .tl-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 2rem; margin-top: clamp(0.75rem, 2.4svh, 1.5rem); }
+  .tl-key { display: flex; flex-wrap: wrap; gap: 0.25rem 1.4rem; margin: 0; }
+  .tl-key__item { white-space: nowrap; }
+  .tl-key :global(.dot), .tl-key :global(.square) { --dot: 0.7em; }
+  .tl-more { margin: 0; }
+
+  /* Values: the six initials spell OCAPEX across the page. */
+  .values__list { --g-round: var(--round); list-style: none; margin: 0 calc(-1 * clamp(0rem, 1.4vw, 1.1rem)); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+  @media (min-width: 70rem) { .values__list { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  .value { padding: clamp(1rem, 2.6svh, 1.6rem) clamp(0rem, 1.4vw, 1.1rem); }
+  .value__initial { display: block; margin-bottom: 0.12em; font-size: clamp(2.75rem, min(5vw, 9svh), 4.25rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.04em; color: var(--varnish); transition: transform 0.35s var(--ease-pop); transform-origin: 0 100%; }
+  @media (hover: hover) { .value:hover .value__initial { transform: translateY(-0.04em) scale(1.05); } }
+  .value__name { margin: 0 0 0.4rem; }
+  .value__text { margin: 0; font-size: 1rem; line-height: 1.45; color: var(--umber); }
+
+  /* Why music matters: each source on its own card, the claim and where it comes from. */
+  .why { --shelf-item: min(34rem, 84vw); --shelf-gap: 1.1rem; }
+  .why .sec-head { max-width: 58rem; margin-bottom: clamp(0.5rem, 2svh, 1.25rem); }
+  .finding { display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: clamp(1.1rem, 2.8svh, 1.6rem); border-radius: var(--round); background: var(--print-white); box-shadow: var(--shadow-card); }
+  .finding__claim { margin: 0; font-size: clamp(1rem, 2.1svh, 1.125rem); line-height: 1.5; }
+  /* On a phone they stand one under another, each as tall as its own words. */
+  @media (max-width: 40rem) { .why :global(.shelf__row) { display: grid; gap: 0.75rem; margin: 0; padding-inline: 0; overflow: visible; } }
+  .finding__source { margin: 0; padding-top: 0.8rem; border-top: 1px solid var(--rule-soft); font-size: 0.875rem; line-height: 1.4; color: var(--umber); overflow-wrap: anywhere; }
+  .finding__source cite { font-style: normal; }
+  .why__close { max-width: 66rem; margin: clamp(0.9rem, 2.6svh, 1.75rem) 0 0; font-size: clamp(1.0625rem, 1.4vw, 1.25rem); font-weight: 600; line-height: 1.45; }
+  /* The closing line sits beside the arrows. */
+  @media (min-width: 56rem) {
+    .why :global(.shelf__track) { display: none; }
+    .why :global(.shelf__foot) { justify-content: end; }
+    .why :global(.shelf[data-over]) + .why__close { margin-top: -2.75rem; padding-right: 9rem; }
+  }
+
+  /* The way on: one sentence, set large, as the homepage's three ways in are. */
+  .story-next__title { font-size: clamp(1.15rem, 1.6vw, 1.35rem); color: var(--varnish); margin-bottom: clamp(1rem, 2.4vw, 1.75rem); }
+  .story-next__line {
+    position: relative;
+    max-width: 24em;
+    margin: 0;
+    padding-left: clamp(2.1rem, 4.4vw, 4rem);
+    font-size: clamp(1.25rem, min(2.1vw, 3.5svh), 1.8rem);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.022em;
+    text-wrap: balance;
+  }
+  .story-next__dot { --dot: clamp(1.375rem, 2.9vw, 2.625rem); position: absolute; left: 0; top: 0.12em; }
+  .story-next__line .link-hl { --line: 0.09em; font-weight: 800; }
+</style>

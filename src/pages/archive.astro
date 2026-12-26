@@ -1,0 +1,129 @@
+---
+import Base from '../layouts/Base.astro';
+import Lightbox from '../components/Lightbox.astro';
+import EssayChart from '../components/home/EssayChart.astro';
+import ArchiveFilters from '../components/archive/ArchiveFilters.astro';
+import EventEntry from '../components/archive/EventEntry.astro';
+import NextUp from '../components/archive/NextUp.astro';
+import { chapters } from '../data/chapters';
+import { events } from '../data/events';
+import { venues } from '../data/venues';
+import { partners } from '../data/partners';
+import type { OcEvent, VenueType } from '../data/types';
+import { groupByYear, performances } from '../lib/archive';
+import { chapterLabel, chapterOf, totals } from '../lib/chapters';
+import { siteToday } from '../lib/dates';
+import { essayDots, kindOf } from '../lib/essay';
+import { regionMaps, venueTypeLabel } from '../lib/map';
+
+const today = siteToday();
+const venueById = new Map(venues.map((v) => [v.id, v]));
+const dotById = new Map(essayDots(events, venues, regionMaps(events, venues, today), today).map((d) => [d.id, d]));
+const item = (event: OcEvent) => ({ event, venue: venueById.get(event.venueId)!, dot: dotById.get(event.id) });
+
+const count = performances(events, today).length;
+const { states } = totals(events, venues, today);
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+const past = events.filter((e) => e.date < today);
+const groups = groupByYear(past);
+
+// Each filter offers only what the list holds.
+const usedVenueIds = new Set(past.map((e) => e.venueId));
+const usedVenues = venues.filter((v) => usedVenueIds.has(v.id)).sort((a, b) => a.name.localeCompare(b.name));
+const typeOrder: VenueType[] = ['senior-living', 'memory-care', 'hospital', 'rehab', 'disability-care', 'community', 'festival', 'church', 'university', 'online'];
+const usedChapters = new Set(past.map((e) => chapterOf(e, venues)));
+const chapterOptions = chapters.filter((c) => usedChapters.has(c.id)).map((c) => ({ value: c.id, label: chapterLabel(c) }));
+const yearOptions = groups.map((g) => ({ value: String(g.year), label: String(g.year) }));
+const usedKinds = new Set(past.map((e) => kindOf(e, venues.find((v) => v.id === e.venueId)!)));
+const typeOptions = typeOrder.filter((t) => usedKinds.has(t)).map((t) => ({ value: t, label: venueTypeLabel(t) }));
+const partnerOptions = partners.filter((p) => past.some((e) => e.partnerId === p.id)).map((p) => ({ value: p.id, label: p.name }));
+const venueOptions = usedVenues.map((v) => ({ value: v.id, label: v.name }));
+---
+<Base
+  title="The Archive | OCAPEX"
+  description="Every OCAPEX performance since November 25, 2022, in South Florida and Massachusetts, by year, with photos from each visit."
+  current="/archive.html"
+>
+  <section class="section screen archive-head" aria-labelledby="archive-title">
+    <div class="container">
+      <EssayChart listed="below" id="archive-chart">
+        <h1 id="archive-title">The Archive</h1>
+        <p class="lead archive-intro" data-archive-intro>
+          Every performance since November 25, 2022: {count} so far, in {WORDS[states] ?? states} {states === 1 ? 'state' : 'states'}, one dot each.
+        </p>
+      </EssayChart>
+    </div>
+  </section>
+
+  <section class="section listing" id="list" aria-labelledby="list-title">
+    <div class="container">
+      <h2 id="list-title">Every event</h2>
+      <NextUp events={events} today={today} />
+      <div class="list-tools">
+        <ArchiveFilters chapters={chapterOptions} years={yearOptions} types={typeOptions} partners={partnerOptions} venues={venueOptions} />
+      </div>
+      <p id="archive-count" class="count" aria-live="polite"></p>
+
+      <p id="archive-none" class="none" hidden>No event fits all of these filters. <button type="reset" form="archive-filters" class="btn btn--text">Show every event</button></p>
+
+      <div id="archive-groups">
+        {groups.map((g) => (
+          <section class="year-group" data-year-group={g.year} aria-labelledby={`year-${g.year}`}>
+            <h3 id={`year-${g.year}`} class="year-group__year">{g.year}</h3>
+            <div class="year-group__rows" data-glow="summary">
+              {g.events.map((e) => <EventEntry {...item(e)} />)}
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <Lightbox slot="overlay" />
+</Base>
+
+<script>
+  import { initArchiveFilters } from '../scripts/archive-filters';
+  initArchiveFilters(document);
+</script>
+
+<style>
+  .archive-head h1 { margin-bottom: 0.35em; }
+  .archive-intro { margin: 0; max-width: 34em; }
+  @media (min-width: 62rem) and (orientation: landscape) { .archive-head { padding-block: 1.5rem; } }
+
+  .listing h2 { margin-bottom: clamp(0.75rem, 2vw, 1.25rem); }
+  .list-tools { padding-block: 0.9rem; }
+  /* On a computer the filters stay in reach under the header while the list goes by. */
+  @media (min-width: 62rem) and (min-height: 44rem) and (scripting: enabled) {
+    .listing { --tools-h: 5.9rem; }
+    .list-tools { position: sticky; z-index: 5; top: var(--header-h); transition: top 0.5s var(--ease); }
+    /* The header slides away on the way down: the filters move up into its place. */
+    :global(body:has(.site-header.is-hidden)) .list-tools { top: 0; }
+    :global(body:has(.site-header.is-hidden)) .year-group__year { top: calc(var(--tools-h) + 0.75rem); }
+    .list-tools::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(-1 * max(var(--gutter), (100vw - var(--wrap)) / 2)); background: color-mix(in srgb, var(--ground) 86%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); }
+    @media (prefers-reduced-transparency: reduce) { .list-tools::before { background: var(--ground); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+  }
+  .count { margin: 0.75rem 0 0; font-weight: 600; font-size: var(--step-small); color: var(--umber); }
+  .count:empty { display: none; }
+  .none { margin: clamp(1.75rem, 4vw, 2.75rem) 0; font-size: var(--step-h3); }
+
+  .year-group { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0 1.25rem; margin-top: clamp(1.75rem, 4vw, 2.75rem); }
+  .year-group[hidden] { display: none; }
+  .year-group__year {
+    align-self: start;
+    position: sticky;
+    top: calc(var(--header-h) + var(--tools-h, 0px) + 0.75rem);
+    margin: 0;
+    padding-top: 0.45rem;
+    transition: top 0.5s var(--ease);
+    font-size: clamp(1.35rem, 1.9vw, 1.6rem);
+    letter-spacing: -0.025em;
+  }
+  .year-group__rows { --g-round: 0.8rem; }
+
+  @media (max-width: 49.99rem) {
+    .year-group { grid-template-columns: minmax(0, 1fr); }
+    .year-group__year { position: static; padding: 0 0 0.4rem; }
+  }
+</style>

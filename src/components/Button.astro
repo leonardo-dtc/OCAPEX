@@ -1,0 +1,10 @@
+---
+// The look lives in global.css (.btn), so the header and any page can share it.
+interface Props {
+  href: string;
+  /** primary: varnish fill. outline: ink frame. text: a strong highlighter link. */
+  variant?: 'primary' | 'outline' | 'text';
+}
+const { href, variant = 'primary' } = Astro.props;
+---
+<a class:list={['btn', `btn--${variant}`]} href={href}><slot /></a>

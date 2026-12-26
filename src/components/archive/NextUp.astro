@@ -1,0 +1,105 @@
+---
+/**
+ * What is coming up, at the top of the Archive's list: the next concert beside a varnish ring, then
+ * anything else on the calendar (a mentorship session with its square, as in the list below). The
+ * upcoming events live here, not in the list, so each is an entry with its own id: an old
+ * /archive.html#<event-id> link to one still lands on it. With nothing coming up, nothing is here.
+ */
+import type { OcEvent } from '../../data/types';
+import { venues } from '../../data/venues';
+import { nextConcert, upcoming, eventAddress } from '../../lib/archive';
+import { formatDate } from '../../lib/dates';
+import { KIND_LABEL, MARK_SAMPLE, dotMark, essayDots, kindOf, statusText } from '../../lib/essay';
+import { regionMaps } from '../../lib/map';
+
+interface Props {
+  events: OcEvent[];
+  today: string;
+}
+const { events, today } = Astro.props;
+
+const dotById = new Map(essayDots(events, venues, regionMaps(events, venues, today), today).map((d) => [d.id, d]));
+const item = (event: OcEvent) => ({ event, venue: venues.find((v) => v.id === event.venueId)!, dot: dotById.get(event.id) });
+type Item = ReturnType<typeof item>;
+
+const concert = nextConcert(events, today);
+const next = concert && item(concert);
+// Everything else on the calendar, sessions included, soonest first.
+const later = upcoming(events, today).filter((e) => e !== concert).map(item);
+
+// Like a row of the list: a session has no kind of place and no dot, only its square.
+const placeOf = ({ event, venue, dot }: Item) => (dot ? `${eventAddress(event, venue)}. ${KIND_LABEL[kindOf(event, venue)][0]}.` : `${eventAddress(event, venue)}.`);
+const statusOf = ({ dot }: Item) => (dot ? statusText(dot) : '');
+---
+{(next || later.length > 0) && (
+  <article
+    class:list={['end', 'end--next', next && 'entry', !next && 'end--list']}
+    id={next?.event.id}
+    data-end="next"
+    aria-labelledby="end-next-h"
+  >
+    {next && <span class="end__dot is-next" aria-hidden="true"></span>}
+    <div class="end__text">
+      <h3 class="end__h" id="end-next-h">{next ? 'Next up' : 'Coming up'}</h3>
+      {next && (
+        <>
+          <p class="end__date"><time datetime={next.event.date}>{formatDate(next.event.date)}</time></p>
+          <p class="end__title">{next.event.title}</p>
+          <p class="end__place">{placeOf(next)}{statusOf(next) && <> <span class="end__status hand">{statusOf(next)}</span></>}</p>
+        </>
+      )}
+      {later.length > 0 && (
+        <ol class="end__later" aria-label={next ? 'Also on the calendar' : 'On the calendar'}>
+          {later.map((it) => (
+            <li class="entry" id={it.event.id}>
+              <span class={it.dot ? MARK_SAMPLE[dotMark(it.dot)] : 'square'} aria-hidden="true"></span>
+              <span>
+                <time datetime={it.event.date}>{formatDate(it.event.date)}</time>{' '}
+                <span class="end__later-title">{it.event.title}</span>. {placeOf(it)}{statusOf(it) && <> <span class="end__status hand">{statusOf(it)}</span></>}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  </article>
+)}
+
+<style>
+  .end { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(0.9rem, 2vw, 1.75rem); align-items: start; margin-bottom: clamp(1.75rem, 4vw, 2.75rem); scroll-margin-top: calc(var(--header-h) + 1rem); }
+  /* The next concert: a varnish ring with its one slow pulse. */
+  .end__dot {
+    position: relative;
+    display: block;
+    width: clamp(3.25rem, 7vw, 6rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+  }
+  .end__dot.is-next { box-shadow: inset 0 0 0 clamp(0.5rem, 1vw, 0.875rem) var(--varnish); }
+  @media (prefers-reduced-motion: no-preference) {
+    .end__dot.is-next::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px solid var(--varnish);
+      opacity: 0;
+      animation: end-ring 2.6s var(--ease-out) infinite;
+    }
+  }
+  /* Gentler than the small dots' ring: this dot is already large. */
+  @keyframes end-ring { 0% { transform: scale(1); opacity: 0.6; } 70%, 100% { transform: scale(1.45); opacity: 0; } }
+  .end__h { margin: 0; font-family: var(--font-hand); font-weight: 400; font-size: 1.5rem; line-height: 1.1; letter-spacing: 0; color: var(--umber); }
+  .end__date { margin: 0.1em 0 0; font-weight: 800; font-size: clamp(1.6rem, 2.7vw, 2.2rem); line-height: 1.1; letter-spacing: -0.025em; }
+  .end__title { margin: 0.5em 0 0; max-width: 24em; font-weight: 700; font-size: clamp(1.1rem, 1.5vw, 1.35rem); line-height: 1.25; }
+  .end__place { margin: 0.2em 0 0; color: var(--umber); }
+  .end__status { font-size: 1.2rem; color: var(--varnish); white-space: nowrap; }
+  .end__later { list-style: none; margin: 1rem 0 0; padding: 0.6rem 0 0; border-top: 1px solid var(--rule-soft); font-size: var(--step-small); color: var(--umber); }
+  .end__later li { display: grid; grid-template-columns: 1.3em minmax(0, 1fr); align-items: baseline; scroll-margin-top: calc(var(--header-h) + 1rem); }
+  .end__later li + li { margin-top: 0.35rem; }
+  .end__later .dot, .end__later .square { --dot: 0.75em; }
+  .end--list { grid-template-columns: minmax(0, 1fr); }
+  .end--list .end__later { margin-top: 0.5rem; }
+  .end__later time { font-weight: 700; color: var(--ink); }
+  .end__later-title { color: var(--ink); font-weight: 600; }
+</style>

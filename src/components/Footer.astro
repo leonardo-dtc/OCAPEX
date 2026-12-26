@@ -1,0 +1,82 @@
+---
+import { LEGAL_NAME, NAV, SOCIALS, PHONE_DISPLAY, smsHref } from '../data/site';
+import { chapters } from '../data/chapters';
+import { decisions } from '../data/decisions';
+
+const year = new Date().getFullYear();
+const links = [
+  ...NAV,
+  ...(decisions.donation.open ? [{ label: 'Donate', href: '/donate.html' }] : []),
+  { label: 'Contact', href: '/contact.html' },
+  { label: 'Media & Dignity Standard', href: '/media-standard.html' },
+  { label: 'Privacy', href: '/privacy.html' },
+];
+const socials = [
+  { label: 'Instagram', href: SOCIALS.instagram },
+  { label: 'Facebook', href: SOCIALS.facebook },
+  { label: 'YouTube', href: SOCIALS.youtube },
+  { label: 'TikTok', href: SOCIALS.tiktok },
+];
+// "South Florida, since 2022. Groton, Massachusetts, since 2026."
+const chapterLine = chapters.map((c) => `${c.name}, since ${c.since}.`);
+---
+<footer class="site-footer on-ink">
+  <div class="container foot">
+    <img class="foot__logo" src="/logo.svg" width="176" height="176" alt="The OCAPEX logo: an orange drawn as a music note" loading="lazy" decoding="async" />
+    <div class="foot__reach">
+      <p class="foot__text">Text us: <a class="sms link-hl" href={smsHref()}>{PHONE_DISPLAY}</a></p>
+      <ul class="foot__social" aria-label="OCAPEX on social media">
+        {socials.map((s) => <li><a class="link-hl" href={s.href} target="_blank" rel="noopener">{s.label}</a></li>)}
+      </ul>
+    </div>
+    <nav class="foot__nav" aria-label="Footer">
+      <ul>
+        {links.map((l) => <li><a class="link-hl" href={l.href}>{l.label}</a></li>)}
+      </ul>
+    </nav>
+    <div class="foot__legal">
+      <p class="foot__chapters">{chapterLine.map((c, i) => <>{i > 0 && ' '}<span class="nb">{c}</span></>)}</p>
+      <p>OCAPEX is <strong>{LEGAL_NAME}</strong>, a student-led <span class="nb">501(c)(3)</span> nonprofit, est. 2022, EIN&nbsp;{decisions.ein}.</p>
+      <p>&copy; 2022&ndash;{year} {LEGAL_NAME} Website by Leonardo Carvalho.</p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer { padding-block: clamp(3rem, 6vw, 5rem) clamp(2.5rem, 4vw, 3.5rem); }
+  .foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem clamp(2rem, 5vw, 4.5rem);
+  }
+  @media (min-width: 50rem) {
+    .foot { grid-template-columns: auto minmax(0, 5fr) minmax(0, 6fr); align-items: center; }
+  }
+  .foot__logo { display: block; width: clamp(8.5rem, 14vw, 11rem); height: auto; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .link-hl { --line: 2px; --rest: 0px; padding-inline: 0.1em; margin-inline: -0.1em; }
+
+  .foot__text {
+    margin: 0;
+    font-size: clamp(1.25rem, 1.8vw, 1.6rem);
+    font-weight: 800;
+    letter-spacing: -0.022em;
+    line-height: 1.05;
+  }
+  .foot__text .sms { --line: 3px; color: var(--spotlight); font-weight: inherit; white-space: nowrap; }
+  .foot__social { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin-top: 1rem; }
+  .foot__social a, .foot__nav a { font-weight: 600; }
+
+  .foot__nav ul { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; }
+  @media (min-width: 50rem) {
+    .foot__nav { padding-top: 0.4rem; }
+  }
+
+  .foot__legal {
+    grid-column: 1 / -1;
+    padding-top: 0.75rem;
+    font-size: var(--step-small);
+  }
+  .foot__legal p { margin: 0 0 0.25rem; opacity: 0.85; }
+  .foot__legal .foot__chapters { margin-bottom: 0.6rem; font-size: 1.0625rem; font-weight: 700; opacity: 1; color: var(--spotlight); }
+</style>

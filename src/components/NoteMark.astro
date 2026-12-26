@@ -1,0 +1,33 @@
+---
+/**
+ * The logo's orange note with the round logo's gold circle, which is drawn around it when --ring goes
+ * from 1 to 0. The circle reaches past the note's own box, so the note never moves to make room.
+ * Set on the class you pass: --ring (0 is a whole circle, 1 none), --ring-time, --ring-w (its line, in
+ * the drawing's units), --fit (how much the two shrink together, where room is short) and --drop (how far
+ * down they settle, in the drawing's units). The circle is centered on the note itself, top to bottom.
+ */
+import Mark from '../assets/logo/mark.svg';
+interface Props {
+  class?: string;
+}
+---
+<svg class:list={['note', Astro.props.class]} viewBox="376 238 920 1234" aria-hidden="true" focusable="false">
+  <g class="note__all">
+    <circle class="note__ring" cx="826" cy="856" r="790" pathLength="1" transform="rotate(-90 826 856)" />
+    <Mark class="note__mark" x="376" y="238" width="920" height="1234" />
+  </g>
+</svg>
+
+<style is:global>
+  .note, .note__mark { overflow: visible; }
+  .note__all { transform-box: fill-box; transform-origin: 50% 50%; transform: translateY(var(--drop, 0px)) scale(var(--fit, 1)); transition: transform 0.45s var(--ease-out); }
+  .note__ring {
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: var(--ring-w, 60);
+    stroke-dasharray: 1;
+    stroke-dashoffset: var(--ring, 1);
+    opacity: calc(1 - var(--ring, 1));
+    transition: stroke-dashoffset var(--ring-time, 0.35s) var(--ease-glide), opacity 0.12s;
+  }
+</style>

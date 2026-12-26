@@ -1,0 +1,71 @@
+---
+import { Font, getImage } from 'astro:assets';
+import { photo } from '../lib/photos';
+import { serializeLd } from '../lib/seo';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  ogImage?: string;
+  /** href of the current page, used for aria-current in the header */
+  current?: string;
+  /** schema.org objects, rendered as application/ld+json */
+  jsonLd?: Record<string, unknown>[];
+  /** Keep the page out of search results (the 404 page). */
+  noindex?: boolean;
+}
+const { title, description, ogImage, current, jsonLd = [], noindex = false } = Astro.props;
+// The homepage is built as /index.html but lives at /, as in the sitemap.
+const canonical = new URL(Astro.url.pathname.replace(/\/index\.html$/, '/'), Astro.site).href;
+// The picture shown when a link to the site is shared: the second photo of the homepage's strip, cropped
+// to 1200x630 at build time. Two students play, and nobody listening can be recognized.
+const defaultOg = await getImage({ src: photo('gallery/rivercourt-residences-concert/6.jpg'), width: 1200, height: 630, fit: 'cover', format: 'jpg' });
+const image = new URL(ogImage ?? defaultOg.src, Astro.site).href;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#F6EFE4" />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="OCAPEX" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Two student violinists play beside a grand piano for residents, who are seen from behind." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+    {jsonLd.map((ld) => <script type="application/ld+json" set:html={serializeLd(ld)} />)}
+    <Font cssVariable="--font-golos" preload={[{ weight: 400, style: 'normal', subset: 'latin' }]} />
+    <Font cssVariable="--font-mynerve" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <Header current={current} />
+    <main id="main-content"><slot /></main>
+    <Footer />
+    <slot name="overlay" />
+      <script>
+      import { initMotion } from '../scripts/motion';
+      import { initUi } from '../scripts/ui';
+      initUi(document);
+      initMotion(document);
+    </script>
+  </body>
+</html>

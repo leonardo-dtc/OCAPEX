@@ -1,0 +1,40 @@
+---
+/**
+ * For a reader on a computer, where a text-message link often opens nothing: the number to text, and
+ * a button that copies it. Phones and tablets don't get this line, as the links there open Messages.
+ * One row while every chapter shares a line, else one per chapter (chapterLines).
+ */
+import { chapterLines } from '../lib/chapters';
+import CopyButton from './CopyButton.astro';
+
+interface Props {
+  /** The number is already written right above, so don't write it again. */
+  numberAbove?: boolean;
+}
+const { numberAbove = false } = Astro.props;
+const lines = chapterLines();
+const single = lines.length === 1;
+---
+<div class="copy">
+  {!single && <p class="copy__text">On a computer? Text us from your phone:</p>}
+  {lines.map((l) => (
+    <div class="copy__row">
+      <p class="copy__text">
+        {single
+          ? (numberAbove ? 'On a computer? Text it from your phone.' : <>On a computer? Text <span class="copy__number">{l.display}</span> from your phone.</>)
+          : <><span class="copy__number">{l.display}</span> {l.where}</>}
+      </p>
+      <CopyButton value={l.display}>Copy number{l.where && <span class="sr-only"> {l.where}</span>}</CopyButton>
+    </div>
+  ))}
+</div>
+
+<style>
+  .copy { display: none; margin-top: 1.1rem; }
+  @media (hover: hover) and (pointer: fine) { .copy { display: grid; gap: 0.5rem; } }
+  /* Beside a row of tabs, on their middle line. */
+  :global(.tabs__bar) > .copy { margin-top: 0; }
+  .copy__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.85rem; }
+  .copy__text { margin: 0; font-size: 1rem; color: var(--umber); }
+  .copy__number { font-weight: 800; color: var(--ink); white-space: nowrap; }
+</style>

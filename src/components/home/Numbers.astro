@@ -1,0 +1,69 @@
+---
+import { events } from '../../data/events';
+import { partners } from '../../data/partners';
+import { stats } from '../../data/stats';
+import { siteToday } from '../../lib/dates';
+import { resolveStats, statById } from '../../lib/stats';
+
+// Spec section 5.6: the numbers as a paragraph, not a grid. Each figure counts up in its slot,
+// prefilled with faint zeros (motion.ts and countup.ts); screen readers get the figure itself.
+const today = siteToday();
+const resolved = resolveStats(stats, events, partners, today);
+const s = (id: string) => statById(resolved, id);
+const declared = ['musicians', 'performances', 'pieces', 'reached', 'partners25', 'participations', 'hours'].map(s);
+const raised = s('raised2026');
+
+interface Props {
+  /** The section's id: Impact's "numbers" anchor. */
+  id?: string;
+}
+const { id } = Astro.props;
+---
+<section id={id} class="numbers section screen" data-section="numbers" aria-labelledby="numbers-title">
+  <div class="container numbers__grid">
+    <h2 id="numbers-title">The numbers</h2>
+    <div class="numbers__body">
+      <p class="numbers__sum">
+        <b class="numbers__n" data-stat="musicians"><span class="sr-only">{s('musicians').display}</span><span data-count aria-hidden="true">{s('musicians').display}</span></b>{' '}
+        active student musicians, ages 5 through 20, have given{' '}
+        <b class="numbers__n" data-stat="performances"><span class="sr-only">{s('performances').display}</span><span data-count aria-hidden="true">{s('performances').display}</span></b>{' '}
+        performances and played{' '}
+        <b class="numbers__n" data-stat="pieces"><span class="sr-only">{s('pieces').display}</span><span data-count aria-hidden="true">{s('pieces').display}</span></b>{' '}
+        pieces of music for{' '}
+        <b class="numbers__n" data-stat="reached"><span class="sr-only">{s('reached').display}</span><span data-count aria-hidden="true">{s('reached').display}</span></b>{' '}
+        community members, with{' '}
+        <b class="numbers__n" data-stat="partners25"><span class="sr-only">{s('partners25').display}</span><span data-count aria-hidden="true">{s('partners25').display}</span></b>{' '}
+        active community partners.
+      </p>
+      <p class="numbers__sum">
+        That comes to{' '}
+        <b class="numbers__n" data-stat="participations"><span class="sr-only">{s('participations').display}</span><span data-count aria-hidden="true">{s('participations').display}</span></b>{' '}
+        student performance participations and{' '}
+        <b class="numbers__n" data-stat="hours"><span class="sr-only">{s('hours').display}</span><span data-count aria-hidden="true">{s('hours').display}</span></b>{' '}
+        community service hours.
+      </p>
+      <p class="numbers__sum">
+        We have raised{' '}
+        <b class="numbers__n" data-stat="raised2026"><span class="sr-only">{raised.display}</span><span data-count aria-hidden="true">{raised.display}</span></b>{' '}
+        in 2026.
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .numbers__grid { display: grid; gap: 1.5rem clamp(1.75rem, 5vw, 4.5rem); grid-template-columns: minmax(0, 1fr); align-items: start; }
+  @media (min-width: 50rem) {
+    .numbers__grid { grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); }
+  }
+  .numbers__grid h2 { padding-top: 0.2em; margin: 0; }
+  .numbers__sum {
+    margin: 0;
+    font-size: var(--step-big);
+    font-weight: 600;
+    line-height: 1.38;
+    letter-spacing: -0.015em;
+  }
+  .numbers__sum + .numbers__sum { margin-top: 0.6em; }
+  .numbers__n { font-weight: 800; color: var(--varnish); letter-spacing: -0.005em; white-space: nowrap; }
+</style>

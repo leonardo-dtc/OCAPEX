@@ -4,14 +4,23 @@
   "version": "0.0.1",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "test": "vitest run"
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "vitest run",
+    "test:site": "vitest run --config vitest.site.config.ts",
+    "test:launch": "vitest run --config vitest.launch.config.ts"
   },
   "devDependencies": {
-    "jsdom": "^29.1.1",
-    "vite": "^5.4.0",
-    "vitest": "^4.1.10"
+    "@types/d3-geo": "^3.1.1",
+    "axe-core": "^4.14.0",
+    "d3-geo": "^3.1.2",
+    "jsdom": "^31.0.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  },
+  "dependencies": {
+    "astro": "^7.4.7",
+    "gsap": "^3.15.1"
   }
 }

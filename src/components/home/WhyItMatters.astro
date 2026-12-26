@@ -1,0 +1,51 @@
+---
+import { Image } from 'astro:assets';
+import { photo } from '../../lib/photos';
+
+// Sources are the citations on the old our-mission.html "Why It Matters" section (spec section 15,
+// Q11: kept until Leonardo decides). Each claim links to the source that states it:
+// - isolation and music: Harmonious ageing, a 2025 narrative review (PMC12014829);
+// - 57 million people living with dementia (2021): WHO dementia fact sheet;
+// - lower anxiety and depression: Effects of Music Therapy on Patients with Dementia (PMC7709645).
+//   That review found agitation results ambiguous, so agitation is not claimed here.
+const SOURCES = {
+  review: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12014829/',
+  who: 'https://www.who.int/news-room/fact-sheets/detail/dementia',
+  dementia: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7709645/',
+};
+---
+<section class="why section screen" data-section="why" aria-labelledby="why-title">
+  <div class="container why__grid">
+    <figure class="print print--tilt why__print">
+      <Image src={photo('gallery/aston-gardens-at-parkland-commons-concert-2/8.jpg')} alt="A student cellist talks with a resident who leans on a walker after a concert." widths={[280, 420, 560]} sizes="(min-width: 50rem) 20rem, 15rem" loading="lazy" decoding="async" />
+    </figure>
+    <div class="why__body">
+      <h2 id="why-title">Why it matters</h2>
+      <p class="why__lede">
+        Older adults living alone or in care communities often face isolation and loneliness, and <a href={SOURCES.review} rel="noopener noreferrer" target="_blank">research in 2025 found that music can help counter both</a>. For <a href={SOURCES.who} rel="noopener noreferrer" target="_blank">the 57 million people living with dementia worldwide</a>, <a href={SOURCES.dementia} rel="noopener noreferrer" target="_blank">music therapy is linked to lower anxiety and depression</a>, so every time our students visit, we provide company with the concert.
+      </p>
+      <p class="why__more"><a href="/our-story.html#why">More on why music matters</a></p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .why__grid { display: grid; gap: clamp(2rem, 6vw, 6rem); grid-template-columns: minmax(0, 1fr); align-items: center; }
+  @media (min-width: 50rem) {
+    .why__grid { grid-template-columns: minmax(0, min(20rem, 42svh)) minmax(0, max-content); justify-content: center; }
+  }
+  .why__print { max-width: min(22rem, 44svh); }
+  .why__body h2 { margin-bottom: 0.55em; }
+  .why__lede {
+    margin: 0 0 1.5rem;
+    max-width: 31em;
+    font-size: clamp(1.1rem, min(1.6vw, 2.6svh), 1.35rem);
+    font-weight: 500;
+    line-height: 1.5;
+    letter-spacing: -0.005em;
+  }
+  .why__more { margin: 0; }
+  @media (max-width: 49.99rem) {
+    .why__print { max-width: 15rem; margin-inline: auto; }
+  }
+</style>

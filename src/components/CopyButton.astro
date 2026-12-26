@@ -1,0 +1,53 @@
+---
+/**
+ * A button that copies a number to the clipboard and says so (scripts/copy-number.ts). It shows only
+ * where the browser can copy; the number always stands beside it as text. The slot is its label.
+ */
+interface Props {
+  value: string;
+}
+const { value } = Astro.props;
+---
+<span class="copy__act">
+  <button type="button" class="copy__btn" data-copy={value} hidden>
+    <span class="copy__say copy__say--idle"><slot /></span>
+    <span class="copy__say copy__say--done" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M3 8.6 6.4 12 13 4.8" /></svg>Copied</span>
+    <span class="copy__say copy__say--failed" aria-hidden="true">Couldn’t copy</span>
+  </button>
+  <span class="sr-only" role="status"></span>
+</span>
+
+<script>
+  import { initCopyNumbers } from '../scripts/copy-number';
+  initCopyNumbers(document);
+</script>
+
+<style>
+  /* The three labels share one cell, so the button never changes width. */
+  .copy__btn {
+    display: inline-grid;
+    align-items: center;
+    justify-items: center;
+    padding: 0.4em 0.95em;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.3;
+    cursor: pointer;
+    transition: background-color 0.18s, color 0.18s, transform 0.18s var(--ease-pop);
+  }
+  .copy__btn[hidden] { display: none; }
+  .copy__btn:hover, .copy__btn[data-state] { background: var(--ink); color: var(--paper); }
+  .copy__btn:active { transform: scale(0.96); }
+  .copy__say { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 0.35em; white-space: nowrap; transition: opacity 0.16s ease-out, transform 0.2s var(--ease-out); }
+  .copy__say svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .copy__say--done, .copy__say--failed { opacity: 0; transform: translateY(0.4em); }
+  .copy__btn[data-state] .copy__say--idle { opacity: 0; transform: translateY(-0.4em); }
+  .copy__btn[data-state='done'] .copy__say--done,
+  .copy__btn[data-state='failed'] .copy__say--failed { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .copy__say { transform: none !important; } }
+</style>

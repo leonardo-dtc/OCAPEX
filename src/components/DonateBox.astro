@@ -1,0 +1,85 @@
+---
+import { decisions } from '../data/decisions';
+import { GIVE_NOTICE, MAX_AMOUNT, MIN_AMOUNT, donationAmounts, formatAmount } from '../lib/donate';
+
+const amounts = donationAmounts(decisions);
+// Start on the second amount when there is one: a middle gift, never the smallest.
+const start = amounts[Math.min(1, amounts.length - 1)];
+const { processorUrl } = decisions.donation;
+---
+<div class="box" id="give-form" role="group" aria-label="Donation" data-processor={processorUrl ?? undefined} data-min={MIN_AMOUNT} data-max={MAX_AMOUNT}>
+  <fieldset class="box__amounts">
+    <legend>Choose an amount</legend>
+    <div class="seg amounts">
+      {amounts.map((a) => (
+        <label class="amt">
+          <input type="radio" name="amount" value={a} checked={a === start} />
+          <span>{formatAmount(a)}</span>
+        </label>
+      ))}
+      <span class="glide" data-glide aria-hidden="true" hidden>{amounts.map((a) => <span class="seg__on">{formatAmount(a)}</span>)}</span>
+    </div>
+  </fieldset>
+
+  <label class="box__other" for="give-other">Or another amount, in dollars</label>
+  <div class="other-field">
+    <span aria-hidden="true">$</span>
+    <input id="give-other" name="other" type="text" inputmode="decimal" autocomplete="off" aria-describedby="give-error" />
+  </div>
+  <p class="box__error" id="give-error" role="alert" hidden></p>
+
+  <button type="button" class="btn btn--primary box__give" id="give-btn">Give {formatAmount(start)}</button>
+  <noscript><p class="box__notice-plain">{GIVE_NOTICE}</p></noscript>
+</div>
+
+<dialog class="sheet notice" id="give-notice" aria-labelledby="give-notice-text">
+  <p id="give-notice-text">{GIVE_NOTICE}</p>
+  <button type="button" class="btn btn--primary" id="give-notice-close">Close</button>
+</dialog>
+
+<script>
+  import { initDonate } from '../scripts/donate';
+  initDonate(document);
+</script>
+
+<style>
+  .box { padding: clamp(1.1rem, 4vw, 1.9rem); border-radius: var(--round); background: var(--print-white); box-shadow: var(--shadow-card); }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { padding: 0; margin-bottom: 0.7rem; font-weight: 800; font-size: 1.0625rem; }
+  /* One picker, as on the chart: the ink slides to the amount you choose. */
+  .amounts, .amounts > .glide { display: grid; grid-template-columns: repeat(2, 1fr); }
+  .amounts { border-radius: 1.9rem; }
+  @media (min-width: 30rem) {
+    .amounts, .amounts > .glide { grid-template-columns: repeat(4, 1fr); }
+    .amounts { border-radius: 999px; }
+  }
+  .amt { position: relative; display: block; }
+  .amt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+  .amt span, .amounts .seg__on {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 3rem; padding: 0; border-radius: 999px;
+    font-weight: 800; font-size: 1.2rem; letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+  }
+  .amt span { transition: color 0.15s, transform 0.18s var(--ease-pop); }
+  .amt input:checked + span { background: var(--ink); color: var(--paper); }
+  .amounts[data-gliding] .amt input:checked + span { background: transparent; color: var(--ink); }
+  @media (hover: hover) { .amt input:not(:checked):hover + span { color: var(--varnish); } }
+  .amt input:active + span { transform: scale(0.94); }
+  .amt input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 5px; }
+
+  .box__other { display: block; margin: 1.15rem 0 0.45rem; font-weight: 700; }
+  .other-field { display: flex; align-items: center; gap: 0.5rem; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); padding-inline: 1.2rem; }
+  .other-field span { font-weight: 800; font-size: 1.25rem; }
+  .other-field input {
+    flex: 1; min-width: 0; min-height: 3rem; border: 0; background: transparent; color: var(--ink);
+    font: inherit; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+  .other-field input:focus-visible { outline: none; box-shadow: none; }
+  .other-field:focus-within { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .other-field:has(input[aria-invalid='true']) { border-color: var(--varnish); }
+  .box__error { margin: 0.55rem 0 0; color: var(--varnish); font-weight: 700; }
+  .box__give { width: 100%; margin-top: 1.15rem; min-height: 3.4rem; font-size: 1.2rem; }
+  .box__notice-plain { margin: 1rem 0 0; font-weight: 700; }
+
+  .notice p { margin: 0 0 1.25rem; font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
+</style>

@@ -1,0 +1,50 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/home/Hero.astro';
+import Story from '../components/home/Story.astro';
+import WhyItMatters from '../components/home/WhyItMatters.astro';
+import EssayChart from '../components/home/EssayChart.astro';
+import Numbers from '../components/home/Numbers.astro';
+import Partners from '../components/home/Partners.astro';
+import NextGeneration from '../components/home/NextGeneration.astro';
+import WaysIn from '../components/home/WaysIn.astro';
+import Give from '../components/home/Give.astro';
+import { decisions } from '../data/decisions';
+import { events } from '../data/events';
+import { venues } from '../data/venues';
+import { siteToday } from '../lib/dates';
+import { eventsLd, organizationLd } from '../lib/seo';
+
+const today = siteToday();
+const jsonLd = [organizationLd(), ...eventsLd(events, venues, today)];
+---
+<Base
+  title="OCAPEX | The Sound of Giving"
+  description="Student musicians, ages 5 through 20, bringing live music to seniors, hospitals and care communities in South Florida and Massachusetts. A student-led 501(c)(3) nonprofit, founded in 2022."
+  current="/"
+  jsonLd={jsonLd}
+>
+  <Hero />
+  <Story />
+  <WhyItMatters />
+  <section class="chart section screen" data-section="chart" aria-labelledby="chart-title">
+    <div class="container">
+      <EssayChart listed="archive">
+        <h2 id="chart-title" class="chart__title">Our performances</h2>
+        <p class="lead">Every event we've played in represents one dot.</p>
+        <p slot="after" class="chart__more"><a href="/archive.html">See every performance in the Archive</a></p>
+      </EssayChart>
+    </div>
+  </section>
+  <Numbers />
+  <Partners />
+  <NextGeneration />
+  <WaysIn />
+  {decisions.donation.open && <Give />}
+</Base>
+
+<style>
+  .chart__title { margin-bottom: 0.4em; }
+  .chart__more { margin: 1rem 0 0; }
+  @media (min-width: 62rem) and (orientation: landscape) { .chart { padding-block: 1.5rem; } }
+</style>

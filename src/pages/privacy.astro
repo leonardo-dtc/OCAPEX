@@ -1,0 +1,67 @@
+---
+import Base from '../layouts/Base.astro';
+import { LEGAL_NAME, PHONE_DISPLAY, smsHref } from '../data/site';
+---
+<Base
+  title="Privacy Policy | OCAPEX"
+  description="What happens with your data when you visit the OCAPEX website, and what we receive when you text or email us."
+>
+  <section class="section screen page-head privacy" aria-labelledby="privacy-title">
+    <div class="container page-head__grid">
+      <div>
+      <h1 id="privacy-title">Privacy Policy</h1>
+      <p class="lead">Last updated December 2026. {LEGAL_NAME} (“OCAPEX,” “we,” “us”) publishes this website to share information about our organization. This page explains, in plain terms, what happens with your data when you visit.</p>
+      </div>
+      <div class="policies">
+      <div class="policy">
+        <h2>This website doesn’t collect personal information</h2>
+        <div>
+          <p>This site has no sign-up forms, contact forms, or tracking analytics. We don’t know who visits, and we don’t build any profile of you.</p>
+        </div>
+      </div>
+      <div class="policy">
+        <h2>When you text or email us</h2>
+        <div>
+          <p>We receive your phone number or email address and whatever you write. We use it to answer you and to plan visits or membership. If you are under 13, please ask a parent to contact us.</p>
+        </div>
+      </div>
+      <div class="policy">
+        <h2>What does happen</h2>
+        <div>
+          <p>A few things run in the background of any website like this one:</p>
+          <ul>
+            <li>This site is hosted on GitHub Pages, which keeps standard server access logs, including visitors’ IP addresses (like most web hosts), for security and reliability.</li>
+            <li>Fonts and images are served from this site itself, and the site does not store anything on your device.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="policy">
+        <h2>Links to other sites</h2>
+        <div>
+          <p>Some pages link out to third parties, for example our Impact page links to our partners’ websites and giving pages, and our footer links to our social media profiles. Those sites have their own privacy practices, which we don’t control.</p>
+        </div>
+      </div>
+      <div class="policy">
+        <h2>Questions</h2>
+        <div>
+          <p>If you have questions about this policy, text us at <a href={smsHref()}>{PHONE_DISPLAY}</a>.</p>
+        </div>
+      </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .privacy h1 { max-width: 6ch; }
+  .policy { padding: clamp(0.8rem, 2.4svh, 1.25rem) 0; border-top: 1px solid var(--rule-soft); }
+  .policy:first-child { border-top: 0; }
+  .policy h2 { margin: 0 0 0.35rem; font-size: var(--step-h3); letter-spacing: -0.02em; }
+  .policy :is(p, li) { font-size: clamp(1rem, 2svh, 1.0625rem); line-height: 1.45; }
+  @media (min-width: 56rem) { .privacy .page-head__grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+  .policy p { margin-bottom: 0.4em; }
+  .policy p { max-width: 42em; }
+  .policy p:last-child { margin-bottom: 0; }
+  .policy ul { margin: 0; padding-left: 1.2rem; max-width: 42em; }
+  .policy li + li { margin-top: 0.5rem; }
+</style>

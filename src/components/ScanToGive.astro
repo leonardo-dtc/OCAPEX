@@ -1,0 +1,21 @@
+---
+import QrCode from './QrCode.astro';
+import { DONATE_SHORT, DONATE_URL } from '../lib/donate';
+---
+<div class="scan">
+  <div class="scan__code">
+    <QrCode text={DONATE_URL} label={`QR code for ${DONATE_SHORT}. Scan it to open the donation page.`} />
+  </div>
+  <div class="scan__words">
+    <p class="scan__addr">{DONATE_SHORT}</p>
+    <p class="scan__line">Point your phone's camera at the code to open the donation page.</p>
+  </div>
+</div>
+
+<style>
+  .scan { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+  .scan__code { flex: none; line-height: 0; border: 1px solid var(--ink); }
+  .scan__words { flex: 1 1 14rem; min-width: 0; }
+  .scan__addr { margin: 0 0 0.35rem; font-size: clamp(1.3rem, 1.1rem + 0.8vw, 1.6rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; overflow-wrap: anywhere; }
+  .scan__line { margin: 0; }
+</style>

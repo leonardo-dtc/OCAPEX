@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '0 10 * * 1'
 
 permissions:
   contents: read
@@ -12,7 +14,8 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  # Two pushes close together: the first finishes, then the second goes out.
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -21,10 +24,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
       - run: npm ci
+      # After npm ci, which deletes node_modules (and so any restored cache inside it).
+      - uses: actions/cache@v4
+        with:
+          path: node_modules/.astro
+          key: astro-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: astro-${{ runner.os }}-
+      - run: npm test
       - run: npm run build
+      - run: npm run test:site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

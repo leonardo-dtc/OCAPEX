@@ -1,0 +1,84 @@
+---
+/**
+ * "Where are you?" (spec section 9, Host a Visit): one choice per chapter, each a text message whose
+ * first line says which chapter it is for, sent to that chapter's line (chapterSmsHref: the main line
+ * until decisions.chapterContacts gives the chapter its own number).
+ */
+import { chapters } from '../data/chapters';
+import { chapterSince, chapterSmsHref, chapterWhere } from '../lib/chapters';
+
+interface Props {
+  /** The question: "Where is your community?" */
+  question: string;
+  /** What every choice does: "Text us to host a visit". */
+  action: string;
+  /** The message, given where the sender is ("in South Florida"). */
+  message: (where: string) => string;
+  /** Distinguishes ids when the choice appears twice on a page. */
+  id: string;
+}
+const { question, action, message, id } = Astro.props;
+const options = chapters.map((c) => {
+  const where = chapterWhere(c.id);
+  return { id: c.id, label: where.charAt(0).toUpperCase() + where.slice(1), since: chapterSince(c.id), href: chapterSmsHref(c.id, message(where)) };
+});
+---
+<div class="where" role="group" aria-labelledby={`${id}-q`} data-where>
+  <p class="where__q" id={`${id}-q`}>{question}</p>
+  <ul class="where__list" role="list">
+    {options.map((o) => (
+      <li data-chapter={o.id}>
+        <a class="where__opt" href={o.href}>
+          <span class="dot where__dot" aria-hidden="true"></span>
+          <span class="where__name">{o.label}</span>
+          <span class="where__since">{o.since}</span>
+          <span class="where__act">{action}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</div>
+
+<style>
+  .where__q { margin: 0 0 0.85rem; font-weight: 800; font-size: 1.125rem; letter-spacing: -0.015em; }
+  .where__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 40rem) {
+    .where__list { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 46rem; }
+  }
+  /* A choice is a big target: a paper box with an ink frame, washed on hover, pressed on click. */
+  .where__opt {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    gap: 0.15rem 0.75rem;
+    height: 100%;
+    padding: 0.9rem 1.15rem 1rem;
+    border: 2px solid var(--ink);
+    border-radius: var(--round);
+    background: var(--print-white);
+    color: var(--ink);
+    text-decoration: none;
+    transition: box-shadow 0.25s var(--ease-out), transform 0.18s var(--ease-pop);
+  }
+  .where__dot { --dot: 1.05rem; grid-row: 1; margin-top: 0.28rem; transition: transform 0.25s var(--ease-pop); }
+  .where__name { font-weight: 800; font-size: clamp(1.15rem, 1.05rem + 0.35vw, 1.3rem); line-height: 1.2; letter-spacing: -0.02em; }
+  .where__since { grid-column: 2; font-size: var(--step-small); color: var(--umber); }
+  .where__act {
+    grid-column: 2;
+    justify-self: start;
+    align-self: end;
+    margin-top: 0.6rem;
+    line-height: 1.25;
+    font-weight: 800;
+    background: linear-gradient(var(--rosin), var(--rosin)) 0 100% / 100% 3px no-repeat, linear-gradient(var(--wash), var(--wash)) 0 100% / 100% 0 no-repeat;
+    transition: background-size 0.2s var(--ease-out);
+  }
+  .where__opt:focus-visible .where__act { background-size: 100% 3px, 100% 100%; }
+  @media (hover: hover) {
+    .where__opt:hover { box-shadow: 0 12px 28px rgb(43 30 20 / 0.16); transform: translateY(-2px); }
+    .where__opt:hover .where__act { background-size: 100% 3px, 100% 100%; }
+    .where__opt:hover .where__dot { transform: scale(1.25); }
+  }
+  .where__opt:active { transform: translateY(0) scale(0.98); }
+  .where__opt:focus-visible { outline-offset: 3px; }
+</style>

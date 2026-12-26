@@ -1,0 +1,94 @@
+---
+import Base from '../layouts/Base.astro';
+import CopyNumber from '../components/CopyNumber.astro';
+import { decisions } from '../data/decisions';
+import { EMAILS, PHONE_DISPLAY, SOCIALS, smsHref } from '../data/site';
+import { chapterLines, chapterLinesText } from '../lib/chapters';
+
+// The number to text, as Host a Visit and Join give it: each chapter's own once they differ (spec
+// section 9). Giving stays on the main line, the one the Give notice names.
+const lines = chapterLines();
+const giving = decisions.donation.open;
+---
+<Base
+  title="Contact | OCAPEX"
+  description={`Text OCAPEX at ${chapterLinesText()} to book a performance, join, ${giving ? 'ask about giving, ' : ''}or ask a question.`}
+>
+  <section class="section screen page-head contact" aria-labelledby="contact-title">
+    <div class="container contact__grid">
+      <div class="contact__words">
+      <h1 id="contact-title">Contact us</h1>
+      <p class="lead">Whether you’re a musician interested in joining, a community partner looking to host a performance, or simply have a question about what we do, send us a text and someone from our team will get back to you.</p>
+      <p class:list={['contact__line', lines.length > 1 && 'contact__line--each']}>Text us: {lines.map((l, i) => (
+        <>{i > 0 && ' '}<span class="contact__one"><a class="contact__sms link-hl" href={smsHref(undefined, l.tel)}>{l.display}</a>{l.where && <span class="contact__where"> {l.where}{i < lines.length - 1 && ', or'}</span>}</span></>
+      ))}</p>
+      <CopyNumber numberAbove />
+      <div class="contact__mail">
+        <p class="contact__mail-lead" id="contact-mail">Email us:</p>
+        <ul role="list" aria-labelledby="contact-mail">
+          {EMAILS.map((e) => <li><a class="link-hl" href={`mailto:${e}`}>{e}</a></li>)}
+        </ul>
+      </div>
+      </div>
+      <div class="contact__asks">
+        <h2>What to tell us</h2>
+        <p>A quick, informal note is perfectly fine. We’re a small team, run entirely by students, so replies can take a few days (especially around exams and school breaks), but we read every message.</p>
+        <p>You can also find us on <a href={SOCIALS.instagram} target="_blank" rel="noopener">Instagram</a>, or learn more about our <a href="/our-story.html">story</a> and <a href="/the-team.html">team</a>.</p>
+      <ul class="asks" role="list">
+        <li>
+          <span class="dot asks__mark" aria-hidden="true"></span>
+          <p><strong>To host a performance,</strong> mention your community, the type of venue and audience, any dates that would work, and whether you are in South Florida or around Groton, Massachusetts. <a href="/host-a-visit.html">Host a Visit</a> starts the message for you.</p>
+        </li>
+        <li>
+          <span class="dot asks__mark" aria-hidden="true"></span>
+          <p><strong>To join,</strong> tell us your instrument, how long you’ve been playing, and where you’re based. <a href="/join.html">Join</a> starts the message for you.</p>
+        </li>
+        {giving && (
+          <li>
+            <span class="dot asks__mark" aria-hidden="true"></span>
+            <p><strong>To give, or with a question about a donation,</strong> go to the <a href="/donate.html">Donate page</a>, or text us at {lines.length === 1 ? 'the same number' : <a href={smsHref()}>{PHONE_DISPLAY}</a>}.</p>
+          </li>
+        )}
+      </ul>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* The number, set as large as the footer sets it. */
+  .contact__line {
+    margin: clamp(1.1rem, 3.4svh, 2.25rem) 0 0;
+    font-size: clamp(1.35rem, min(2.1vw, 3.6svh), 1.8rem);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.022em;
+  }
+  .contact__sms {
+    --line: 0.09em;
+    font-weight: inherit;
+    white-space: nowrap;
+  }
+  /* Once each chapter has its own number: one number to a line, where it is for beside it, smaller. */
+  .contact__line--each .contact__one { display: block; margin-top: 0.15em; }
+  .contact__where { font-size: 0.62em; font-weight: 700; letter-spacing: -0.01em; }
+
+  .contact__mail { display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; margin-top: clamp(1.1rem, 3.4svh, 2rem); font-size: clamp(1.05rem, 2.4svh, 1.2rem); font-weight: 700; line-height: 1.5; }
+  .contact__mail-lead { margin: 0; }
+  .contact__mail ul { display: grid; gap: 0.25rem; justify-items: start; margin: 0; padding: 0; list-style: none; }
+  .contact__mail a { font-weight: inherit; overflow-wrap: anywhere; }
+
+  .contact__grid { display: grid; gap: clamp(2.5rem, 6vw, 6rem); grid-template-columns: minmax(0, 1fr); align-items: center; }
+  @media (min-width: 56rem) {
+    .contact__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  }
+  .contact__asks { padding: clamp(1.25rem, 3.4svh, 2.25rem) clamp(1.1rem, 3vw, 2.25rem); border-radius: var(--round); background: var(--print-white); box-shadow: var(--shadow-card); }
+  .contact h2 { margin-bottom: 0.5em; font-size: clamp(1.3rem, min(1.9vw, 3.2svh), 1.6rem); }
+  .contact__asks p { font-size: clamp(1rem, 2svh, 1.0625rem); line-height: 1.45; margin: 0 0 0.7em; }
+  .asks { list-style: none; margin: 1rem 0 0; padding: 0; }
+  .asks li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.9rem; padding: clamp(0.6rem, 1.8svh, 1rem) 0; border-bottom: 1px solid var(--rule-soft); }
+  .asks li:last-child { border-bottom: 0; padding-bottom: 0; }
+  .asks__mark { --dot: 0.85rem; margin-top: 0.45rem; }
+  .asks .asks__mark + p { margin: 0; max-width: 36em; }
+  .asks strong { font-weight: 800; }
+</style>

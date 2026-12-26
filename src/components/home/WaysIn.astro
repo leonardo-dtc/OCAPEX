@@ -1,0 +1,61 @@
+---
+import { smsHref } from '../../data/site';
+import { chapterLines } from '../../lib/chapters';
+
+// The booking number, as Host a Visit gives it: each chapter's own once they differ (spec section 9).
+const lines = chapterLines();
+
+// Spec section 5.9: three sentences stepped like a staircase, each with its own mark from the
+// chart (a dot, the ring that marks our next concert, a square), never three identical cards.
+---
+<section class="ways section screen" data-section="ways" aria-label="Get involved">
+  <div class="container">
+    <ul class="ways__list" role="list" data-glow=".way">
+      <li class="way">
+        <span class="dot way__mark" aria-hidden="true"></span>
+        <p class="way__line">If you want to check our work, <a class="link-hl" href="/impact.html">see the full record</a>.</p>
+        <p class="way__more">Check out every performance, location, and statistic since 2022.</p>
+      </li>
+      <li class="way way--2">
+        <span class="dot dot--ring way__mark" aria-hidden="true"></span>
+        <p class="way__line">If you look after residents, patients or members, <a class="link-hl" href="/host-a-visit.html">host a visit</a>.</p>
+        <p class="way__more">We can bring live student music to your room, in South Florida or near Groton, Massachusetts. Communicate with us by text message: {lines.map((l, i) => (
+          <>{i > 0 && ', or '}<a class="nb" href={smsHref(undefined, l.tel)}>{l.display}</a>{l.where && ` ${l.where}`}</>
+        ))}. Your community could host our next concert!</p>
+      </li>
+      <li class="way way--3">
+        <span class="square way__mark" aria-hidden="true"></span>
+        <p class="way__line">If you play, <a class="link-hl" href="/join.html">join us</a>.</p>
+        <p class="way__more">Perform, mentor, or help organize. Young musicians of any age or skill level are welcome.</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<style>
+  /* A soft shape slides to the sentence you point at; the whole of it follows its link. */
+  .ways__list { --g-round: 1.75rem; list-style: none; margin: 0 calc(-1 * var(--way-in)); padding: 0; --way-in: clamp(0.75rem, 2vw, 1.75rem); }
+  .way { position: relative; width: fit-content; max-width: 100%; padding: clamp(0.9rem, 2.4svh, 1.6rem) clamp(1rem, 3vw, 2.5rem) clamp(0.9rem, 2.4svh, 1.6rem) calc(var(--way-in) + clamp(2.1rem, 4.2vw, 3.75rem)); }
+  @media (min-width: 50rem) {
+    .way--2 { margin-left: clamp(0rem, 7vw, 6.5rem); }
+    .way--3 { margin-left: clamp(0rem, 14vw, 13rem); }
+  }
+  .way__line .link-hl::after { content: ''; position: absolute; inset: 0; border-radius: 1.75rem; }
+  .way__more a { position: relative; z-index: 1; }
+  .way__mark { --dot: clamp(1.375rem, min(2.7vw, 4svh), 2.5rem); position: absolute; left: var(--way-in); top: calc(clamp(0.9rem, 2.4svh, 1.6rem) + 0.2em); transition: transform 0.3s var(--ease-pop); }
+  @media (hover: hover) { .way:hover .way__mark { transform: scale(1.14); } }
+  /* The ring as the chart draws it: paper inside a varnish band, the band in proportion to the dot. */
+  .way__mark.dot--ring { box-shadow: inset 0 0 0 calc(var(--dot) * 0.12) var(--varnish); }
+  .way__mark.square { border-radius: 5px; }
+  .way__line {
+    margin: 0;
+    max-width: 24em;
+    font-size: clamp(1.25rem, min(2.1vw, 3.5svh), 1.8rem);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.022em;
+    text-wrap: balance;
+  }
+  .way__line .link-hl { --line: 0.09em; font-weight: 800; }
+  .way__more { margin: 0.55em 0 0; max-width: 34em; color: var(--umber); }
+</style>
