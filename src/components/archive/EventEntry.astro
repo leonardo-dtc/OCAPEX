@@ -23,7 +23,7 @@ interface Props {
 const { event, venue, dot } = Astro.props;
 
 const photos = eventPhotos(event.id);
-// R40: a past tentative event is listed but never counted; nor is a mentorship session.
+// A past tentative event is listed but never counted; nor is a mentorship session.
 const uncounted = event.type === 'mentorship' ? 'mentorship' : event.status === 'tentative' ? 'tentative' : undefined;
 const status = dot && statusText(dot);
 const kind = dot && KIND_LABEL[kindOf(event, venue)][0];

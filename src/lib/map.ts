@@ -27,13 +27,9 @@ function projector(map: MapFile) {
   };
 }
 
-const projectSouthFlorida = projector(southFlorida);
-const projectMassachusetts = projector(massachusetts);
-
 /** Projects onto the South Florida map; null outside it. */
-export function projectPoint(lng: number, lat: number): [number, number] | null {
-  return projectSouthFlorida(lng, lat);
-}
+export const projectSouthFlorida = projector(southFlorida);
+const projectMassachusetts = projector(massachusetts);
 
 export function pinRadius(count: number): number {
   return Math.min(14, 4 + 3 * Math.sqrt(count));

@@ -134,7 +134,7 @@ describe('our story', () => {
       expect(rows[1].getAttribute('data-date')).toBe('2022');
     });
 
-    it('includes every featured event except past tentative ones (R40), each linking to the Archive', () => {
+    it('includes every featured event except past tentative ones, each linking to the Archive', () => {
       const shown = rows.map((r) => r.getAttribute('data-event')).filter(Boolean);
       for (const e of events.filter((x) => x.featured)) {
         if (pastTentative(e.id)) expect(shown, e.id).not.toContain(e.id);

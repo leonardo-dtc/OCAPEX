@@ -44,7 +44,7 @@ export interface Venue {
   venueType: VenueType;
   lat?: number;
   lng?: number;
-  /** The name or city is a stand-in until the fact sheet gives the real one; blocks launch. */
+  /** The name or city is a stand-in until the real one is known; `npm run test:launch` lists it. */
   placeholder?: true;
 }
 

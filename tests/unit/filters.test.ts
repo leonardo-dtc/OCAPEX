@@ -145,7 +145,7 @@ describe('initArchiveFilters', () => {
   });
 });
 
-describe('countText (T11a)', () => {
+describe('countText', () => {
   it('is the count alone, as Leonardo asked', () => {
     expect(countText(0)).toBe('0 performances shown');
     expect(countText(1)).toBe('1 performance shown');
@@ -171,7 +171,7 @@ const MIXED = `
   </section>
 </div>`;
 
-describe('initArchiveFilters count (T11a)', () => {
+describe('initArchiveFilters count', () => {
   it('leaves out rows that are listed but not performances, or not confirmed', () => {
     document.body.innerHTML = MIXED;
     window.history.replaceState(null, '', '/archive.html');
@@ -184,7 +184,7 @@ describe('initArchiveFilters count (T11a)', () => {
   });
 });
 
-describe('initArchiveFilters with a malformed hash (T11b)', () => {
+describe('initArchiveFilters with a malformed hash', () => {
   it('does not throw, and still opens a later valid hash', () => {
     window.history.replaceState(null, '', '/archive.html#%E0%A4%A');
     document.body.innerHTML = HTML;

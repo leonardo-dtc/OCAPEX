@@ -55,7 +55,7 @@ function archiveLink(s: ResolvedStat): { href: string; label: string } | undefin
 const { places, states } = totals(events, venues, today);
 const returning = placePanels(events, venues, today).flatMap((p) => p.places).filter((p) => p.count >= 3).length;
 
-// Partner chapters: each partner's concerts, without past tentative events (R40).
+// Partner chapters: each partner's concerts, without past tentative events.
 const partnerChapters = partners.map((partner) => ({
   partner,
   events: events.filter((e) => e.partnerId === partner.id && !(e.status === 'tentative' && e.date < today)),

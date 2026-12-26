@@ -1,16 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import type { Venue, OcEvent } from '../../src/data/types';
-import { projectPoint, mapPins, pinRadius, venueTypeLabel, placeMap, placePanels, placesLead, regionMaps } from '../../src/lib/map';
+import { projectSouthFlorida, mapPins, pinRadius, venueTypeLabel, placeMap, placePanels, placesLead, regionMaps } from '../../src/lib/map';
 import { events as realEvents, venues as realVenues } from '../fixtures/record';
 import map from '../../src/assets/map/south-florida.json';
 
 const v = (id: string, o: Partial<Venue> = {}): Venue => ({ id, name: id, city: 'x', state: 'FL', venueType: 'senior-living', ...o });
 const ev = (o: Partial<OcEvent> = {}): OcEvent => ({ id: 'e', title: 't', date: '2025-01-01', venueId: 'v', type: 'community', status: 'confirmed', ...o });
 
-describe('projectPoint', () => {
-  const boca = projectPoint(-80.13, 26.37)!;
-  const ftl = projectPoint(-80.14, 26.12)!;
-  const boynton = projectPoint(-80.09, 26.53)!;
+describe('projectSouthFlorida', () => {
+  const boca = projectSouthFlorida(-80.13, 26.37)!;
+  const ftl = projectSouthFlorida(-80.14, 26.12)!;
+  const boynton = projectSouthFlorida(-80.09, 26.53)!;
 
   it('projects Boca Raton, Fort Lauderdale and Boynton Beach inside the viewBox', () => {
     for (const p of [boca, ftl, boynton]) {
@@ -26,8 +26,8 @@ describe('projectPoint', () => {
     expect(boca[1]).toBeLessThan(ftl[1]);
   });
   it('returns null outside the extent', () => {
-    expect(projectPoint(-71.55, 42.61)).toBeNull();
-    expect(projectPoint(Number.NaN, 26)).toBeNull();
+    expect(projectSouthFlorida(-71.55, 42.61)).toBeNull();
+    expect(projectSouthFlorida(Number.NaN, 26)).toBeNull();
   });
 });
 

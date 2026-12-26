@@ -7,7 +7,6 @@ export const milestones: Milestone[] = [
   {
     date: '2022',
     title: 'OCAPEX founded',
-    // From the old index.html "Who we are" copy; person-first wording (spec section 10).
     detail: 'A small group of student performers began visiting a senior living community.',
     // OCAPEX was founded after the first performance (Leonardo, 2026-11-30).
     after: 'first-performance',

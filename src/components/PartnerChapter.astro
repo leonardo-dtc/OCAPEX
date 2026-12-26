@@ -9,7 +9,7 @@ import { eventPhotos } from '../lib/photos';
 
 interface Props {
   partner: Partner;
-  /** This partner's concerts. Past tentative events should already be left out (R40). */
+  /** This partner's concerts. Past tentative events should already be left out. */
   events: OcEvent[];
 }
 const { partner, events } = Astro.props;

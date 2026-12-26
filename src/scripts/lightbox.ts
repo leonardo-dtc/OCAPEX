@@ -1,6 +1,6 @@
 import { shouldAnimate } from './motion';
 
-/** Ported from the old src/gallery.js and layout.js setPageInert. */
+/** Everything behind the open viewer: out of reach for the keyboard and screen readers. */
 function setPageInert(root: Document, inert: boolean): void {
   root
     .querySelectorAll<HTMLElement>('header.site-header, main, footer.site-footer')

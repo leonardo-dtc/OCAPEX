@@ -34,7 +34,7 @@ const oldest = (list: OcEvent[]) => list.reduce<OcEvent | undefined>((a, e) => (
 /**
  * The Our Story timeline: milestones, the "firsts" the archive proves (first performance, first
  * hospital performance, first mentorship session) and featured events, oldest first.
- * Past tentative events are left off (R40); an event appears once even if it is also a first.
+ * Past tentative events are left off; an event appears once even if it is also a first.
  */
 export function timeline(milestones: Milestone[], events: OcEvent[], venues: Venue[], today: string): TimelineEntry[] {
   const venueType = new Map(venues.map((v) => [v.id, v.venueType]));

@@ -22,7 +22,7 @@ const resolved = resolveStats(stats, events, partners, today);
 // Beside the mission, then and now: the first concert, and the players of one of this year's.
 const venueById = new Map(venues.map((v) => [v.id, v]));
 
-// Mission (the page head): verbatim from the old our-mission.html (spec section 9). The site test compares the two.
+// Mission (the page head): Leonardo's wording, never rephrased. The site test holds the same text.
 const MISSION =
   'OCAPEX is dedicated to using music as a powerful tool to create meaningful impact within communities while developing the next generation of compassionate leaders. Through performances for elderly and underprivileged populations, we aim to spread joy and create lasting connections alongside tangible positive change in the lives of those we serve. At the same time, this environment fosters essential qualities of leadership, responsibility, and service, empowering them to grow not only as musicians, but as individuals committed to making a positive difference in the world, preparing them to lead with integrity.';
 // Set as three sentences, the first one large, with the highlighter over what each is about.
@@ -34,12 +34,12 @@ const mission = MISSION.split(/(?<=\.) /).map((sentence, i) => {
 });
 
 // Leo's story: verbatim from people.ts except the two figure updates Leonardo approved on
-// 2026-11-08 (spec section 9, ruling R27). A data change that loses either phrase fails the build.
+// 2026-11-08. A data change that loses either phrase fails the build.
 const leo = people.find((p) => p.id === 'leonardo-carvalho')!;
 const performancesStat = statById(resolved, 'performances');
 const raised = statById(resolved, 'raised2026');
 const EDITS: [string, string][] = [
-  // The number, not the display ("50+"): "over" already says "plus" (controller fix to R27).
+  // The number, not the display ("50+"): "over" already says "plus".
   ['over 50 community performances', `over ${overValue(performancesStat).toLocaleString('en-US')} community performances`],
   ['raise more than $10,000 for the children', `raise more than $${raised.value.toLocaleString('en-US')} in 2026 for the children`],
 ];
@@ -91,10 +91,7 @@ const shortTitle = (t: string) => t.replace(/^Imagina Children[’']s Foundation
 const usedMarks = new Set(entries.map(markOf));
 const key = KEY.filter(([m]) => usedMarks.has(m));
 
-// The values: one sentence each, built from the old index.html values copy ("expand access to musical
-// opportunities, foster a generation of compassionate leaders, create lasting impact through service,
-// empower young performers to spread joy through their craft, and provide impactful experiences for
-// both performers and audiences") and its "turn practice into purpose" line, made concrete.
+// The values: one sentence each.
 const VALUES = [
   { initial: 'O', name: 'Opportunity', text: 'We expand access to musical opportunities, giving young musicians more chances to perform the pieces they spend months preparing.' },
   { initial: 'C', name: 'Compassion', text: 'We foster a generation of compassionate leaders who build each program around the people in the room.' },
@@ -104,8 +101,7 @@ const VALUES = [
   { initial: 'X', name: 'eXperience', text: 'We provide impactful experiences for both performers and audiences, from a student’s first time on stage to residents singing along to melodies they recognize.' },
 ];
 
-// Why music matters. The five sources from the old our-mission.html, re-checked on 2026-11-08
-// (ruling R35). Each claim says only what its own source states.
+// Why music matters. The five sources were re-checked on 2026-11-08. Each claim says only what its own source states.
 const FINDINGS = [
   {
     claim: 'In 2021, 57 million people were living with dementia worldwide, and there are nearly 10 million new cases every year. The World Health Organization lists social isolation among the things that raise the risk of developing dementia.',
