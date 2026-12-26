@@ -1,5 +1,5 @@
 ---
-import { LEGAL_NAME, NAV, SOCIALS, PHONE_DISPLAY, smsHref } from '../data/site';
+import { EMAILS, LEGAL_NAME, NAV, SOCIALS, PHONE_DISPLAY, smsHref } from '../data/site';
 import { chapters } from '../data/chapters';
 import { decisions } from '../data/decisions';
 
@@ -25,6 +25,12 @@ const chapterLine = chapters.map((c) => `${c.name}, since ${c.since}.`);
     <img class="foot__logo" src="/logo.svg" width="176" height="176" alt="The OCAPEX logo: an orange drawn as a music note" loading="lazy" decoding="async" />
     <div class="foot__reach">
       <p class="foot__text">Text us: <a class="sms link-hl" href={smsHref()}>{PHONE_DISPLAY}</a></p>
+      <div class="foot__mail">
+        <p id="foot-mail">Email us:</p>
+        <ul role="list" aria-labelledby="foot-mail">
+          {EMAILS.map((e) => <li><a class="link-hl" href={`mailto:${e}`}>{e}</a></li>)}
+        </ul>
+      </div>
       <ul class="foot__social" aria-label="OCAPEX on social media">
         {socials.map((s) => <li><a class="link-hl" href={s.href} target="_blank" rel="noopener">{s.label}</a></li>)}
       </ul>
@@ -64,6 +70,10 @@ const chapterLine = chapters.map((c) => `${c.name}, since ${c.since}.`);
     line-height: 1.05;
   }
   .foot__text .sms { --line: 3px; color: var(--spotlight); font-weight: inherit; white-space: nowrap; }
+  .foot__mail { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; margin-top: 0.9rem; font-weight: 600; }
+  .foot__mail p { margin: 0; }
+  .foot__mail ul { display: grid; gap: 0.25rem; justify-items: start; }
+  .foot__mail a { font-weight: inherit; overflow-wrap: anywhere; }
   .foot__social { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin-top: 1rem; }
   .foot__social a, .foot__nav a { font-weight: 600; }
 

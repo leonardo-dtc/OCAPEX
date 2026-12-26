@@ -29,13 +29,15 @@ export function initPeople(root: HTMLElement): () => void {
   };
 
   const sheet = el('dialog', 'sheet person-sheet');
-  sheet.setAttribute('aria-labelledby', 'person-sheet-name');
+  // The page has a sheet for each part of the team, so each names its own heading.
+  const nameId = `person-sheet-name-${doc.querySelectorAll('.person-sheet').length + 1}`;
+  sheet.setAttribute('aria-labelledby', nameId);
   const view = el('div', 'person-sheet__view', sheet);
   const photo = el('div', 'person-sheet__photo', view);
   const words = el('div', 'person-sheet__words', view);
   words.tabIndex = -1;
   const name = el('h2', '', words);
-  name.id = 'person-sheet-name';
+  name.id = nameId;
   const role = el('p', 'person-sheet__role', words);
   const detail = el('div', 'person-sheet__detail', words);
   const foot = el('div', 'person-sheet__foot', sheet);

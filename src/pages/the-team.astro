@@ -5,14 +5,13 @@ import TabPanel from '../components/TabPanel.astro';
 import Tabs from '../components/Tabs.astro';
 import { chapters } from '../data/chapters';
 import { people, teamSeats } from '../data/people';
-import type { ChapterId, Person, TeamSeat } from '../data/types';
+import type { Chapter, ChapterId, Person, TeamGroup, TeamSeat } from '../data/types';
 import { chapterLabel } from '../lib/chapters';
 
-type Group = Person['group'];
-// A chapter's leaders, or its Junior Team: the people whose chapter it is, then the seats named for it
-// (teamSeats), some of them people already on the page under another role. A seat whose person has no
-// bio and photo yet stays off the page until Leonardo sends them (2026-12-25).
-const members = (chapter: ChapterId, group: Group): { person: Person; seat?: TeamSeat }[] => {
+// A chapter's leaders, its Junior Team or its OCAPEX@Health students: the people whose chapter it is,
+// then the seats named for it (teamSeats), some of them people already on the page under another role.
+// A seat whose person has no bio and photo yet stays off the page until Leonardo sends them (2026-12-25).
+const members = (chapter: ChapterId, group: TeamGroup): { person: Person; seat?: TeamSeat }[] => {
   const seats = teamSeats.filter((s) => s.chapter === chapter && s.group === group);
   const own = people.filter((p) => p.group === group && (p.chapter ?? 'south-florida') === chapter && !seats.some((s) => s.person === p.id));
   const named = seats.flatMap((seat) => {
@@ -22,10 +21,15 @@ const members = (chapter: ChapterId, group: Group): { person: Person; seat?: Tea
   return [...own.map((person) => ({ person })), ...named];
 };
 const teams = chapters
-  .map((chapter) => ({ chapter, leaders: members(chapter.id, 'leadership'), junior: members(chapter.id, 'junior') }))
+  .map((chapter) => ({ chapter, leaders: members(chapter.id, 'leadership'), junior: members(chapter.id, 'junior'), health: members(chapter.id, 'health') }))
   .filter((t) => t.leaders.length > 0);
 // "Massachusetts", not "Groton, Massachusetts", in front of a name.
 const region = (name: string) => name.split(', ').at(-1);
+// The bands under the leaders, each with one row of cards for every chapter that has the group.
+const bands = [
+  { id: 'junior', name: 'Junior Team', title: (c: Chapter) => `${region(c.name)} Junior Team`, lead: 'Younger members lead in OCAPEX as well, with their own unique roles.', rows: teams.map((t) => ({ chapter: t.chapter, members: t.junior })) },
+  { id: 'health', name: 'OCAPEX@Health', title: () => 'OCAPEX@Health', lead: 'The musicians who prepare and share health tips at our concerts.', more: { href: '/programs.html#health', text: 'See what they do' }, rows: teams.map((t) => ({ chapter: t.chapter, members: t.health })) },
+].map((b) => ({ ...b, rows: b.rows.filter((r) => r.members.length > 0) }));
 // Only Leo's essay has a home to link to (Our Story, #leo); no one else has a story page.
 const storyHref = (id: string) => (id === 'leonardo-carvalho' ? '/our-story.html#leo' : undefined);
 ---
@@ -55,29 +59,31 @@ const storyHref = (id: string) => (id === 'leonardo-carvalho' ? '/our-story.html
     </div>
   </section>
 
-  <section id="junior" class="section junior" aria-label="Junior Team" data-people>
-    <div class="container">
-      {teams.filter((t) => t.junior.length > 0).map(({ chapter, junior }) => (
-        <div class="junior__grid" data-with={`team-${chapter.id}`} data-chapter={chapter.id}>
-          <header>
-            <h2>{region(chapter.name)} Junior Team</h2>
-            <p class="lead">Younger members lead in OCAPEX as well, with their own unique roles.</p>
-          </header>
-          <div class="junior__cards">
-            {junior.map(({ person, seat }) => <PersonCard person={person} seat={seat} />)}
+  {bands.map((band) => (
+    <section id={band.id} class="section band" aria-label={band.name} data-people>
+      <div class="container">
+        {band.rows.map(({ chapter, members }) => (
+          <div class="band__grid" data-with={`team-${chapter.id}`} data-chapter={chapter.id}>
+            <header>
+              <h2>{band.title(chapter)}</h2>
+              <p class="lead">{band.lead}{band.more && <> <a href={band.more.href}>{band.more.text}</a>.</>}</p>
+            </header>
+            <div class="band__cards">
+              {members.map(({ person, seat }) => <PersonCard person={person} seat={seat} />)}
+            </div>
           </div>
-        </div>
-      ))}
-    </div>
-  </section>
+        ))}
+      </div>
+    </section>
+  ))}
 </Base>
 
 <script>
   import { followTabs } from '../scripts/follow-tabs';
   import { initPeople } from '../scripts/people';
   document.querySelectorAll<HTMLElement>('[data-people]').forEach((el) => initPeople(el));
-  // A chapter's Junior Team shows with its leaders.
-  document.querySelectorAll<HTMLElement>('#leadership [data-tabs]').forEach((el) => followTabs(el, [...document.querySelectorAll<HTMLElement>('#junior [data-with]')]));
+  // A chapter's Junior Team and its OCAPEX@Health students show with its leaders.
+  document.querySelectorAll<HTMLElement>('#leadership [data-tabs]').forEach((el) => followTabs(el, [...document.querySelectorAll<HTMLElement>('.band [data-with]')]));
 </script>
 
 <style>
@@ -95,19 +101,19 @@ const storyHref = (id: string) => (id === 'leonardo-carvalho' ? '/our-story.html
     .team-grid:not(:has(> :nth-child(6))) { --cols: 5; --print: 4 / 5; }
   }
 
-  /* The Junior Team stands behind the leaders: the same prints, smaller. */
-  .junior__grid { text-align: center; transition: opacity 0.35s var(--ease-out); }
-  .junior__grid[hidden] { display: none; }
-  .junior:not(:has(.junior__grid:not([hidden]))) { display: none; } /* a chapter without one */
-  .junior__grid + .junior__grid:not([hidden]) { margin-top: 3rem; } /* both, without the script */
-  .junior__grid[hidden] + .junior__grid { margin-top: 0; }
-  @starting-style { .junior__grid { opacity: 0; } }
-  .junior__grid h2 { margin-bottom: 0.3em; }
-  .junior__grid .lead { max-width: none; margin: 0 0 clamp(1.25rem, 3.4svh, 2rem); text-wrap: balance; }
+  /* The Junior Team and OCAPEX@Health stand behind the leaders: the same prints, smaller. */
+  .band__grid { text-align: center; transition: opacity 0.35s var(--ease-out); }
+  .band__grid[hidden] { display: none; }
+  .band:not(:has(.band__grid:not([hidden]))) { display: none; } /* a chapter without one */
+  .band__grid + .band__grid:not([hidden]) { margin-top: 3rem; } /* both, without the script */
+  .band__grid[hidden] + .band__grid { margin-top: 0; }
+  @starting-style { .band__grid { opacity: 0; } }
+  .band__grid h2 { margin-bottom: 0.3em; }
+  .band__grid .lead { max-width: none; margin: 0 0 clamp(1.25rem, 3.4svh, 2rem); text-wrap: balance; }
   /* One, three or more: always in the middle, and never as large as the leaders. */
-  .junior__cards { --gap: clamp(0.8rem, 1.8vw, 1.5rem); display: flex; flex-wrap: wrap; justify-content: center; gap: 1.25rem var(--gap); }
-  .junior__cards > :global(*) { flex: 0 0 min(10rem, (100% - 2 * var(--gap)) / 3 - 0.01px); }
-  .junior__cards > :global(:only-child) { flex-basis: 10rem; }
-  @media (scripting: none) { .junior__cards > :global(.person-card) { flex-basis: min(100%, 17rem); } } /* room for their words */
-  .junior__cards :global(.person-card__name) { font-size: clamp(1rem, 0.95rem + 0.25vw, 1.15rem); }
+  .band__cards { --gap: clamp(0.8rem, 1.8vw, 1.5rem); display: flex; flex-wrap: wrap; justify-content: center; gap: 1.25rem var(--gap); }
+  .band__cards > :global(*) { flex: 0 0 min(10rem, (100% - 2 * var(--gap)) / 3 - 0.01px); }
+  .band__cards > :global(:only-child) { flex-basis: 10rem; }
+  @media (scripting: none) { .band__cards > :global(.person-card) { flex-basis: min(100%, 17rem); } } /* room for their words */
+  .band__cards :global(.person-card__name) { font-size: clamp(1rem, 0.95rem + 0.25vw, 1.15rem); }
 </style>

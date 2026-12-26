@@ -26,6 +26,9 @@ const mentorChapters = new Set(sessions.map((e) => chapterOf(e, venues)));
 const mentorCities = (id: ChapterId) =>
   [...new Set(sessions.filter((e) => chapterOf(e, venues) === id).map((e) => venues.find((v) => v.id === e.venueId)).filter((v) => !!v).map(cityState))];
 
+// OCAPEX@Health has a place in a chapter once its students have given their tips at a concert there.
+const healthChapters = new Set(events.filter((e) => e.health).map((e) => chapterOf(e, venues)));
+
 // "Where are you?" (spec section 9): what each chapter offers, every text saying which chapter it is
 // for and going to that chapter's line (chapterSmsHref: the main line until
 // decisions.chapterContacts gives the chapter its own number). Music Mentorship meets only where its
@@ -42,11 +45,14 @@ const waysIn = (id: ChapterId): Way[] => {
     cta: 'Text us to perform',
     body: `Hi OCAPEX, I'd like to perform with OCAPEX ${where}. My instrument is: `,
   };
-  if (!mentorChapters.has(id)) return [perform];
+  const health: Way = { id: 'health', name: 'OCAPEX@Health', text: 'If you like medicine or STEM, prepare health tips and share them with residents before the music starts.', cta: 'Text us about health', body: `Hi OCAPEX, I'd like to help with OCAPEX@Health ${where}. My instrument is: ` };
+  const more = healthChapters.has(id) ? [health] : [];
+  if (!mentorChapters.has(id)) return [perform, ...more];
   return [
     perform,
     { id: 'get-a-mentor', name: 'Get a mentor', text: 'Work with an experienced student musician on practice, rehearsals and ensemble playing, in person and online.', cta: 'Text us for a mentor', body: `Hi OCAPEX, I'd like a mentor in Music Mentorship, ${where}. My instrument is: ` },
     { id: 'become-a-mentor', name: 'Become a mentor', text: 'Coach younger musicians, and play side by side with them on stage.', cta: 'Text us to mentor', body: `Hi OCAPEX, I'd like to be a mentor in Music Mentorship, ${where}. My instrument is: ` },
+    ...more,
   ];
 };
 const where = chapters.map((c) => {
@@ -250,7 +256,11 @@ const has = (rows: { value: string | null }[]) => rows.some((r) => r.value !== n
   .chapter-ways__since { margin: 0 0 1rem; max-width: 40em; color: var(--umber); }
   /* Each way in is a card: the words, then its button at the foot. */
   .chapter-ways__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
-  @media (min-width: 50rem) { .chapter-ways__list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 50rem) {
+    .chapter-ways__list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .chapter-ways__list:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 68rem) { .chapter-ways__list:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .chapter-ways__list .way { display: flex; flex-direction: column; align-items: flex-start; padding: clamp(1.1rem, 2.8svh, 1.6rem); border-radius: var(--round); background: var(--print-white); box-shadow: var(--shadow-card); }
   .chapter-ways__list .way:only-child { max-width: none; }
   .way h4 { margin: 0 0 0.35rem; font-size: var(--step-h3); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }

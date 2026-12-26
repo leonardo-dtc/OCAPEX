@@ -33,6 +33,8 @@ export interface OcEvent {
   note?: string;
   raised?: number;
   livestream?: boolean;
+  /** Students from OCAPEX@Health gave their health tips at this concert. */
+  health?: true;
 }
 
 export interface Venue {
@@ -93,12 +95,15 @@ export interface Milestone {
   after?: 'first-performance';
 }
 
+/** The parts of the Team page: a chapter's leaders, its Junior Team, and its OCAPEX@Health students. */
+export type TeamGroup = 'leadership' | 'junior' | 'health';
+
 /** Someone's place on a chapter's team: a person in `people` under a role of this chapter's, or a name kept off the page until there is a bio and a photo. */
 export interface TeamSeat {
   id: string;
   chapter: ChapterId;
-  /** A Junior Team belongs to a chapter; a chapter need not have one. */
-  group: 'leadership' | 'junior';
+  /** A Junior Team belongs to a chapter, and so do its OCAPEX@Health students; a chapter need not have either. */
+  group: TeamGroup;
   role: string;
   name: string;
   /** The id in `people`, once there is a bio and a photo to show. */
@@ -109,7 +114,7 @@ export interface Person {
   id: string;
   name: string;
   role: string;
-  group: 'leadership' | 'junior';
+  group: TeamGroup;
   /** The chapter whose panel shows them on the Team page; South Florida when left out. */
   chapter?: ChapterId;
   school: string;

@@ -6,7 +6,7 @@ export const LEGAL_NAME = 'Orange Chamber Apex Inc.';
 export const PHONE = '+17867866003';
 export const PHONE_DISPLAY = '(786) 786-6003';
 
-/** Where to write, on the Contact page only: Leonardo's choice for now (2026-12-26). */
+/** Where to write: on the Contact page and at the foot of every page, for now (Leonardo, 2026-12-26). */
 export const EMAILS = ['leonardo.dtc2009@gmail.com', 'helian.he@yahoo.com'] as const;
 
 /**

@@ -198,7 +198,7 @@ describe('archive: every performance, grouped by year', () => {
   it('opens an entry only when there is something in it; an event with no photos shows no photos text', () => {
     for (const el of rows) {
       const e = events.find((x) => x.id === el.id)!;
-      const hasBody = eventPhotos(e.id).length > 0 || !!e.note || !!e.raised || !!e.livestream;
+      const hasBody = eventPhotos(e.id).length > 0 || !!e.note || !!e.raised || !!e.livestream || !!e.health;
       expect(el.tagName, e.id).toBe(hasBody ? 'DETAILS' : 'DIV');
     }
     for (const bare of past.filter((x) => eventPhotos(x.id).length === 0)) expect(text(row(bare.id)), bare.id).not.toMatch(/photos?\b/i);

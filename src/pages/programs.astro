@@ -5,6 +5,7 @@ import Button from '../components/Button.astro';
 import { chapters } from '../data/chapters';
 import { events } from '../data/events';
 import { venues } from '../data/venues';
+import healthTalkVideo from '../assets/photos/health/talk.mp4';
 import firstSessionVideo from '../assets/photos/mentorship/first-session.mp4';
 import type { OcEvent } from '../data/types';
 import { pastConfirmed } from '../lib/archive';
@@ -19,6 +20,7 @@ const PROGRAMS = [
   { id: 'performances', name: 'Community performances', line: 'Live music in senior living, memory care and hospitals' },
   { id: 'benefit-concerts', name: 'Benefit concerts', line: 'Full programs that raise money for our partners' },
   { id: 'mentorship', name: 'Music Mentorship', line: 'Older students coaching younger ones' },
+  { id: 'health', name: 'OCAPEX@Health', line: 'Health tips for residents before the music starts' },
   { id: 'chapters', name: 'Chapters', line: 'OCAPEX in new places' },
 ];
 const past = pastConfirmed(events, today);
@@ -42,6 +44,15 @@ const benefit = lead((e) => e.type === 'benefit' && e.partnerId === 'imagina');
 const session = events.find((e) => e.id === 'ev-music-mentorship-first-session-august-22-2026');
 const poster = await getImage({ src: photo('mentorship/first-session-poster.jpg'), width: 544 });
 
+// OCAPEX@Health: a clip of one talk between a print from each of two other visits.
+const visit = (id: string) => events.find((e) => e.id === id)!;
+const talk = visit('ev-the-barclay-at-boynton-beach-christmas-concert-december-22-2026');
+const talkPoster = await getImage({ src: photo('health/talk-poster.jpg'), width: 720 });
+const healthPrints = [
+  { event: visit('ev-the-arbor-at-delray-concert-november-28-2026'), image: photo('gallery/the-arbor-at-delray-concert-november-2026/31.jpg'), alt: 'A student in a suit hands printed health tips to a group of seated residents.' },
+  { event: visit('ev-aston-gardens-at-parkland-commons-christmas-concert-december-23-2026'), image: photo('health/aston-one-to-one.jpg'), alt: 'A student holding a health handout talks with a woman in the audience while the stage is set up.' },
+];
+
 // The chapters, each with its count of listed performances and places, and the second chapter's
 // first concert with a print from it.
 const counts = chapterCounts(events, venues, today);
@@ -55,13 +66,13 @@ const grotonPrint = groton ? (eventPhotos(groton.event.id)[5] ?? eventPhotos(gro
 ---
 <Base
   title="Programs | OCAPEX"
-  description="What OCAPEX does: community performances, benefit concerts, Music Mentorship and chapters, all led by students in South Florida and Massachusetts."
+  description="What OCAPEX does: community performances, benefit concerts, Music Mentorship, health tips and chapters, all led by students in South Florida and Massachusetts."
   current="/programs.html"
 >
   <section class="section screen page-head programs-head" aria-labelledby="programs-title">
     <div class="container page-head__grid">
       <div>
-        <h1 id="programs-title">Four ways students use music to serve</h1>
+        <h1 id="programs-title">Five ways students use music to serve</h1>
         <p class="lead">
           Every OCAPEX program is led by students, in South Florida and Massachusetts. Each one builds leadership and serves the community in a unique way, ensuring mutual benefit.
         </p>
@@ -147,6 +158,41 @@ const grotonPrint = groton ? (eventPhotos(groton.event.id)[5] ?? eventPhotos(gro
     </div>
   </section>
 
+  <section id="health" class="section screen program" aria-labelledby="health-title">
+    <div class="container health__grid">
+      <div class="program__text">
+        <h2 id="health-title">OCAPEX@Health</h2>
+        <p>Pre-med and STEM students, who also perform, prepare health tips and share them with residents while the musicians get ready to play.</p>
+        <p>Every talk comes with a printed handout to keep. The one for the holidays, “Enjoy the Holidays, Eat Well,” covered eating well at parties and gatherings. The tips are general information, not medical advice.</p>
+        <p class="program__acts">
+          <Button href="/join.html">Join OCAPEX@Health</Button>
+          <a class="btn btn--text" href="/the-team.html#health">Meet the students</a>
+        </p>
+      </div>
+      <div class="health__prints">
+        <figure class="health__clip print print--tilt">
+          <video
+            src={healthTalkVideo}
+            poster={talkPoster.src}
+            width="720"
+            height="1152"
+            controls
+            playsinline
+            preload="metadata"
+            aria-label="Silent clip: a student explains health tips to residents while the musicians wait behind with their instruments"
+          ></video>
+          <figcaption class="print__caption">{caption(talk)}</figcaption>
+        </figure>
+        {healthPrints.map((p, i) => (
+          <figure class:list={['health__print', 'print', i ? 'print--tilt' : 'print--tilt-r']}>
+            <Image src={p.image} alt={p.alt} widths={[360, 720]} sizes="(min-width: 56rem) 24vw, 50vw" loading="lazy" decoding="async" />
+            <figcaption class="print__caption">{caption(p.event)}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </div>
+  </section>
+
   <section id="chapters" class="section screen program" aria-labelledby="chapters-title">
     <div class="container program__grid">
       <div class="program__text">
@@ -210,6 +256,22 @@ const grotonPrint = groton ? (eventPhotos(groton.event.id)[5] ?? eventPhotos(gro
   }
   .mentorship__video { justify-self: center; width: 100%; max-width: clamp(17rem, 52svh, 24rem); }
   .mentorship__video video { aspect-ratio: 544 / 624; background: var(--ink); }
+
+  /* OCAPEX@Health: the clip at the left, tall, and the two prints one over the other beside it. */
+  .health__grid { display: grid; gap: clamp(2rem, 5vw, 4rem); grid-template-columns: minmax(0, 1fr); align-items: center; }
+  .health__grid .program__text > p:not(:first-of-type) { font-size: clamp(1rem, 2svh, 1.0625rem); line-height: 1.45; }
+  .health__prints { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1rem, 2.4vw, 1.75rem); align-items: center; justify-self: center; width: 100%; max-width: clamp(22rem, 100svh - 14.5rem, 42rem); }
+  .health__clip { grid-row: 1 / span 2; }
+  .health__clip video { aspect-ratio: 720 / 1152; background: var(--ink); }
+  .health__print :global(img) { aspect-ratio: 4 / 3; object-fit: cover; }
+  /* A phone: the clip on its own, then the two prints side by side with smaller writing. */
+  @media (max-width: 55.99rem) { .health__prints { max-width: 34rem; } }
+  @media (max-width: 39.99rem) {
+    .health__clip { grid-row: auto; grid-column: 1 / -1; justify-self: center; width: min(100%, 17rem); }
+    .health__print .print__caption { font-size: 1.05rem; line-height: 1.2; }
+    .health__print { align-self: start; }
+  }
+  @media (min-width: 56rem) { .health__grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } }
 
   /* The chapters, each with the dot the map gives its places. */
   .chapter-list { list-style: none; margin: 1rem 0; padding: 0; }

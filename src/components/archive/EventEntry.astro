@@ -27,7 +27,7 @@ const photos = eventPhotos(event.id);
 const uncounted = event.type === 'mentorship' ? 'mentorship' : event.status === 'tentative' ? 'tentative' : undefined;
 const status = dot && statusText(dot);
 const kind = dot && KIND_LABEL[kindOf(event, venue)][0];
-const open = photos.length > 0 || !!event.note || !!event.raised || !!event.livestream;
+const open = photos.length > 0 || !!event.note || !!event.raised || !!event.livestream || !!event.health;
 const Tag = open ? 'details' : 'div';
 const data = {
   id: event.id,
@@ -62,6 +62,7 @@ const Row = open ? 'summary' : 'div';
       {event.note && <p>{event.note}</p>}
       {event.raised && <p class="entry__raised">${event.raised.toLocaleString('en-US')}+ raised</p>}
       {event.livestream && <p class="entry__live">Livestreamed to León</p>}
+      {event.health && <p>With health tips from <a href="/programs.html#health">OCAPEX@Health</a>.</p>}
       <PhotoGrid photos={photos} eventTitle={event.title} group={event.id} />
     </div>
   )}

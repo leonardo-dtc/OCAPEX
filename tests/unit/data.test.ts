@@ -3,7 +3,7 @@ import old from '../fixtures/old-site.json';
 import { events } from '../../src/data/events';
 import { venues } from '../../src/data/venues';
 import { partners } from '../../src/data/partners';
-import { people } from '../../src/data/people';
+import { people, teamSeats } from '../../src/data/people';
 import photos from '../../src/data/photos.json';
 import { stats } from '../../src/data/stats';
 import { siteToday } from '../../src/lib/dates';
@@ -99,7 +99,7 @@ describe('money', () => {
 });
 
 describe('people and stats', () => {
-  it('lists the ten team members in order', () => {
+  it('lists the eleven team members in order', () => {
     expect(people.map((p) => p.name)).toEqual([
       'Leonardo Carvalho',
       'Ziqi Qin',
@@ -110,6 +110,7 @@ describe('people and stats', () => {
       'Andrew Chen',
       'Zibo Nie',
       'Jayden Cheng',
+      'Zachary Qian-Liu',
       'Aaron duFrend',
     ]);
   });
@@ -118,6 +119,22 @@ describe('people and stats', () => {
     const find = (id: string) => people.find((p) => p.id === id)!;
     expect([find('abhay-agarwal').group, find('abhay-agarwal').role]).toEqual(['leadership', 'General Manager']);
     expect([find('jayden-cheng').group, find('jayden-cheng').role]).toEqual(['junior', 'Art Director']);
+  });
+
+  it('puts Willis, then Zachary, at the head of OCAPEX@Health, Willis keeping his place among the leaders', () => {
+    const find = (id: string) => people.find((p) => p.id === id)!;
+    expect(find('zachary-qian-liu').group).toBe('health');
+    expect(find('willis-hongyuan-liu').group).toBe('leadership');
+    expect(teamSeats.filter((s) => s.group === 'health').map((s) => [s.person, s.role])).toEqual([
+      ['willis-hongyuan-liu', 'Program Founder and Director'],
+      ['zachary-qian-liu', 'Program Co-Director'],
+    ]);
+  });
+
+  it('marks the three concerts OCAPEX@Health spoke at, each with its photos', () => {
+    const talks = events.filter((e) => e.health);
+    expect(talks.map((e) => e.date)).toEqual(['2026-12-23', '2026-12-22', '2026-11-28']);
+    for (const e of talks) expect((photos as Record<string, unknown[]>)[e.id].length, e.id).toBeGreaterThan(20);
   });
 
   it("keeps Abhay's full profile: the card bio plus the expanded story", () => {

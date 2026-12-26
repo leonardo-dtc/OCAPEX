@@ -135,6 +135,17 @@ export const people: Person[] = [
     photoAlt: 'Jayden Cheng smiling with a cello',
   },
   {
+    // The bio and the title are the ones Leonardo sent (2026-12-26), word for word; the seat below sets the order.
+    id: 'zachary-qian-liu',
+    name: 'Zachary Qian-Liu',
+    role: 'Program Co-Director',
+    group: 'health',
+    school: 'American Heritage School, FL',
+    bio: 'Zachary Qian-Liu will graduate in 2032 from American Heritage School, Florida. He is passionate about mathematics and science, with interests in debate and fencing. As a dedicated violinist, he has earned numerous awards at the state level through music competitions. Beyond academics and music, Zach has been actively involved in community service through OCAPEX since fourth grade. He enjoys giving back to the community and sharing his time and skills with others.',
+    photo: '/photos/team/zachary.jpg',
+    photoAlt: 'Zachary Qian-Liu smiling with a violin',
+  },
+  {
     // The Massachusetts chapter's, shown through their seat in teamSeats below. The words are
     // Leonardo's (2026-12-25).
     id: 'aaron-dufrend',
@@ -150,12 +161,15 @@ export const people: Person[] = [
 ];
 
 /**
- * The Massachusetts chapter's team, as Leonardo named it on 2026-12-22: two heads, three board members
- * and one junior board member. The Team page shows them in this order; whoever has no `person` yet is
- * not on the page (Leonardo, 2026-12-25: hidden until their bio and photo come). To introduce someone,
+ * Places on a team beside the role someone has in `people`. First the two who run OCAPEX@Health, Willis
+ * before Zachary (Leonardo, 2026-12-26). Then the Massachusetts chapter's team, as
+ * Leonardo named it on 2026-12-22: two heads, three board members and one junior board member. The Team
+ * page shows them in this order; whoever has no `person` yet is not on the page (Leonardo, 2026-12-25: hidden until their bio and photo come). To introduce someone,
  * add them to `people` above with the same `group` and `chapter`, and give their id here as `person`.
  */
 export const teamSeats: TeamSeat[] = [
+  { id: 'health-willis-hongyuan-liu', chapter: 'south-florida', group: 'health', role: 'Program Founder and Director', name: 'Willis Hongyuan Liu', person: 'willis-hongyuan-liu' },
+  { id: 'health-zachary-qian-liu', chapter: 'south-florida', group: 'health', role: 'Program Co-Director', name: 'Zachary Qian-Liu', person: 'zachary-qian-liu' },
   { id: 'groton-leonardo-carvalho', chapter: 'groton', group: 'leadership', role: 'Chapter Head', name: 'Leonardo Carvalho', person: 'leonardo-carvalho' },
   { id: 'groton-cora-loomis', chapter: 'groton', group: 'leadership', role: 'Chapter Head', name: 'Cora Loomis' },
   { id: 'groton-aaron-dufrend', chapter: 'groton', group: 'leadership', role: 'Board Member', name: 'Aaron duFrend', person: 'aaron-dufrend' },

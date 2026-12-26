@@ -228,6 +228,15 @@ describe('the Team page’s cards (scripts/people.ts)', () => {
     expect(sheet.querySelector('.person-sheet__count')?.textContent).toBe('2 of 2');
   });
 
+  it('names each sheet by its own heading when the page has several', () => {
+    document.body.innerHTML = `<section id="a"><div>${card('Ana')}</div></section><section id="b"><div>${card('Ben')}</div></section>`;
+    const stops = ['a', 'b'].map((id) => initPeople(document.getElementById(id)!));
+    stop = () => stops.forEach((f) => f());
+    document.querySelectorAll<HTMLButtonElement>('.person-card__open').forEach((b) => b.click());
+    const labels = [...document.querySelectorAll('dialog')].map((d) => document.getElementById(d.getAttribute('aria-labelledby')!)?.textContent);
+    expect(labels).toEqual(['Ana', 'Ben']);
+  });
+
   it('goes on with the arrows, round the end, and gives the focus to the last one shown', () => {
     const { sheet, buttons, says } = mount();
     buttons[1].click();

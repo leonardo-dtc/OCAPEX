@@ -10,7 +10,7 @@ import { siteToday } from '../../src/lib/dates';
 import { EMAILS, PHONE_DISPLAY } from '../../src/data/site';
 import { chapters } from '../../src/data/chapters';
 import oldSite from '../fixtures/old-site.json';
-import { loadPage } from './helpers';
+import { listHtml, loadPage } from './helpers';
 
 const today = siteToday();
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -21,10 +21,29 @@ const smsBody = (a: Element) => decodeURIComponent((a.getAttribute('href') ?? ''
 describe('programs', () => {
   const doc = loadPage('programs.html');
 
-  it('has the four sections', () => {
+  it('has the five sections, each reached from the list at the top', () => {
     expect(doc.getElementById('mentorship')).not.toBeNull();
     expect(doc.getElementById('chapters')).not.toBeNull();
-    expect(doc.querySelectorAll('section.program').length).toBe(4);
+    expect(doc.querySelectorAll('section.program').length).toBe(5);
+    expect(text(doc.querySelector('h1'))).toBe('Five ways students use music to serve');
+    const links = [...doc.querySelectorAll('.programs-list a')].map((a) => a.getAttribute('href')!.slice(1));
+    expect(links).toEqual([...doc.querySelectorAll('section.program')].map((s) => s.id));
+  });
+
+  it('explains OCAPEX@Health, with its clip and a print from each other visit, and names no one', () => {
+    const health = doc.getElementById('health')!;
+    expect(text(health)).toContain('Pre-med and STEM students, who also perform, prepare health tips and share them with residents while the musicians get ready to play.');
+    expect(text(health)).toContain('not medical advice');
+    expect([...health.querySelectorAll('figcaption')].map(text)).toEqual([
+      'The Barclay at Boynton Beach. December 22, 2026.',
+      'The Arbor at Delray, Delray Beach. November 28, 2026.',
+      'Aston Gardens at Parkland Commons, Parkland. December 23, 2026.',
+    ]);
+    const v = health.querySelector('video')!;
+    expect(v.hasAttribute('controls')).toBe(true);
+    expect(v.hasAttribute('autoplay')).toBe(false);
+    expect([...health.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/join.html', '/the-team.html#health']);
+    for (const p of people) expect(text(health), p.name).not.toContain(p.name);
   });
 
   it('is the Programs tab', () => expect(current(doc)).toBe('/programs.html'));
@@ -77,8 +96,12 @@ describe('team', () => {
     const jr = [...doc.querySelectorAll('#junior [data-chapter="south-florida"] .person-card')].map((c) => c.getAttribute('data-person'));
     expect(lead).toEqual(group('leadership').filter((p) => (p.chapter ?? 'south-florida') === 'south-florida').map((p) => p.id));
     expect(jr).toEqual(group('junior').map((p) => p.id));
-    // One more card for each South Florida person who also sits on the Massachusetts team.
-    const both = teamSeats.filter((s) => people.some((p) => p.id === s.person && (p.chapter ?? 'south-florida') === 'south-florida'));
+    const health = [...doc.querySelectorAll('#health [data-chapter="south-florida"] .person-card')].map((c) => c.getAttribute('data-person'));
+    expect(health).toEqual(['willis-hongyuan-liu', 'zachary-qian-liu']);
+    const titles = [...doc.querySelectorAll('#health .person-card__role')].map(text);
+    expect(titles).toEqual(['Program Founder and Director', 'Program Co-Director']);
+    // One more card for each seat beside the person's own group and chapter.
+    const both = teamSeats.filter((s) => people.some((p) => p.id === s.person && (p.group !== s.group || (p.chapter ?? 'south-florida') !== s.chapter)));
     expect(cards.length).toBe(people.length + both.length);
   });
 
@@ -91,8 +114,8 @@ describe('team', () => {
     }
   });
 
-  it('has no email addresses', () => {
-    expect(doc.querySelectorAll('a[href^="mailto:"]').length).toBe(0);
+  it('has no email addresses but the two at the foot of every page', () => {
+    expect(doc.querySelectorAll('main a[href^="mailto:"]').length).toBe(0);
   });
 
   it('renders no empty school', () => {
@@ -222,7 +245,7 @@ describe('join', () => {
     const paths = [...doc.querySelectorAll('[data-path]')];
     const where = (p: Element) => p.closest('[data-chapter]')?.getAttribute('data-chapter') ?? 'anywhere';
     expect(paths.map((p) => `${where(p)}:${p.getAttribute('data-path')}`)).toEqual([
-      'south-florida:perform', 'south-florida:get-a-mentor', 'south-florida:become-a-mentor', 'groton:perform', 'anywhere:start-a-chapter',
+      'south-florida:perform', 'south-florida:get-a-mentor', 'south-florida:become-a-mentor', 'south-florida:health', 'groton:perform', 'anywhere:start-a-chapter',
     ]);
     const bodies = paths.map((p) => {
       const a = p.querySelector('a[href^="sms:+"]');
@@ -267,6 +290,14 @@ describe('media and dignity standard', () => {
   it('has no current nav tab', () => expect(current(doc)).toBeUndefined());
 });
 
+describe('the foot of every page', () => {
+  it.each(listHtml().filter((f) => loadPage(f).querySelector('footer.site-footer')))('%s gives the number and both email addresses', (file) => {
+    const foot = loadPage(file).querySelector('footer.site-footer')!;
+    expect(foot.querySelector('a[href^="sms:+17867866003"]')).not.toBeNull();
+    expect([...foot.querySelectorAll('a[href^="mailto:"]')].map((a) => [a.getAttribute('href'), text(a)])).toEqual(EMAILS.map((e) => [`mailto:${e}`, e]));
+  });
+});
+
 describe('contact', () => {
   const doc = loadPage('contact.html');
 
@@ -304,9 +335,9 @@ describe('privacy', () => {
     }
     expect(body).toContain('This site has no sign-up forms, contact forms, or tracking analytics.');
     expect(body).toContain('GitHub Pages');
-    // Questions go to the phone since 2026-12-25; the addresses are on Contact alone.
+    // Questions go to the phone since 2026-12-25; the addresses are on Contact and in the footer.
     expect(doc.querySelector('main a[href^="sms:+17867866003"]')).not.toBeNull();
-    expect(doc.querySelector('a[href^="mailto:"]')).toBeNull();
+    expect(doc.querySelector('main a[href^="mailto:"]')).toBeNull();
   });
 
   it('no longer describes the retired flyer pop-up or Network for Good link', () => {
