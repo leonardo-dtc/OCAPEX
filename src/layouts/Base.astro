@@ -8,6 +8,8 @@ import '../styles/global.css';
 
 interface Props {
   title: string;
+  /** What a shared link to the page is headed, where that isn't the tab's title (the homepage). */
+  shareTitle?: string;
   description: string;
   ogImage?: string;
   /** href of the current page, used for aria-current in the header */
@@ -17,7 +19,7 @@ interface Props {
   /** Keep the page out of search results (the 404 page). */
   noindex?: boolean;
 }
-const { title, description, ogImage, current, jsonLd = [], noindex = false } = Astro.props;
+const { title, shareTitle = title, description, ogImage, current, jsonLd = [], noindex = false } = Astro.props;
 // The homepage is built as /index.html but lives at /, as in the sitemap.
 const canonical = new URL(Astro.url.pathname.replace(/\/index\.html$/, '/'), Astro.site).href;
 // The picture shown when a link to the site is shared: the second photo of the homepage's strip, cropped
@@ -40,7 +42,7 @@ const image = new URL(ogImage ?? defaultOg.src, Astro.site).href;
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="OCAPEX" />
-    <meta property="og:title" content={title} />
+    <meta property="og:title" content={shareTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={image} />
@@ -48,7 +50,7 @@ const image = new URL(ogImage ?? defaultOg.src, Astro.site).href;
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Two student violinists play beside a grand piano for residents, who are seen from behind." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
+    <meta name="twitter:title" content={shareTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={image} />
     {jsonLd.map((ld) => <script type="application/ld+json" set:html={serializeLd(ld)} />)}

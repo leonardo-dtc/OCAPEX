@@ -82,6 +82,13 @@ describe('page metadata', () => {
     expect(new Set(titles).size).toBe(titles.length);
   });
 
+  it('every tab reads "Name | OCAPEX", the homepage too, which keeps its own heading when shared', () => {
+    for (const f of sitePages) expect(loadPage(f).title, f).toMatch(/^[^|]+ \| OCAPEX$/);
+    const home = loadPage('index.html');
+    expect(home.title).toBe('Home | OCAPEX');
+    expect(home.querySelector('meta[property="og:title"]')?.getAttribute('content')).toBe('OCAPEX | The Sound of Giving');
+  });
+
   // Spec section 9: titles and descriptions drop "South Florida" as the organization's whole scope.
   it.each(sitePages)('%s names South Florida in its title or description only beside Massachusetts', (file) => {
     const doc = loadPage(file);
